@@ -1,6 +1,6 @@
 --!strict
 -- Gemi topları: oyuncu kendi gemisinin güvertesinde bir topun yanına gider, nişan alır ve o topu ateşler.
--- Şimdilik hasar yok (gemi savaşı sistemi gelince eklenecek); mermi, patlama ve su sıçraması görsel.
+-- Hasar ve batma: server/Combat/BattleService (AddHitHandler ile dinler). Burada mermi, patlama ve su sıçraması.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -15,7 +15,8 @@ local CannonService = {}
 local last: { [Player]: number } = {}
 local balls = Instance.new("Folder")
 balls.Name = "Cannonballs"
-local hitHandler: ((Player, Instance, Vector3) -> boolean)? = nil -- gülle bir şeye çarpınca çağrılır; true dönerse varsayılan patlama çıkmaz
+-- Gülle bir şeye çarpınca sırayla çağrılır (eğitim gemisi, gemi savaşı...); biri true dönerse varsayılan patlama çıkmaz
+local hitHandlers: { (Player, Instance, Vector3) -> boolean } = {}
 
 -- Kısa 3D ses: görünmez, çapalı küçük parça içinde çalar ve silinir
 function CannonService.Sfx(pos: Vector3, id: string, volume: number?, speed: number?, life: number?)
@@ -42,10 +43,13 @@ function CannonService.Sfx(pos: Vector3, id: string, volume: number?, speed: num
 	end)
 end
 
--- Eğitim servisi gibi sistemler gülle çarpmasını buradan dinler
+-- Eğitim servisi, gemi savaşı gibi sistemler gülle çarpmasını buradan dinler (birden fazla olabilir)
 function CannonService.SetHitHandler(fn: ((Player, Instance, Vector3) -> boolean)?)
-	hitHandler = fn
+	if fn then
+		table.insert(hitHandlers, fn)
+	end
 end
+CannonService.AddHitHandler = CannonService.SetHitHandler
 
 
 local function flash(pos: Vector3)
@@ -129,7 +133,13 @@ local function shoot(player: Player, origin: Vector3, velocity: Vector3, ignore:
 		if hit then
 			conn:Disconnect()
 			b:Destroy()
-			local handled = hitHandler and hitHandler(player, hit.Instance, hit.Position)
+			local handled = false
+			for _, h in hitHandlers do
+				if h(player, hit.Instance, hit.Position) then
+					handled = true
+					break
+				end
+			end
 			if not handled then
 				boom(hit.Position)
 			end

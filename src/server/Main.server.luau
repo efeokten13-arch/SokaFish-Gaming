@@ -20,6 +20,7 @@ local services = {
 	require(Server.SeaMap.SeaMapService),
 	require(Server.Combat.CannonService),
 	require(Server.Combat.PracticeService),
+	require(Server.Combat.BattleService),
 	require(Server.Treasure.TreasureService),
 	require(Server.Treasure.WreckService),
 	require(Server.Map.AltarService),
