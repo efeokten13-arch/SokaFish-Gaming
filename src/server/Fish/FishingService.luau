@@ -190,7 +190,9 @@ local function onCast(player: Player, spot: any)
 	end
 	-- tapınak kutsaması: bu atış kesin Golden Fish (Map/AltarService)
 	local forced = AltarService.ForcedFish(player)
-	local fishId = forced or FishService.Roll(ocean, spotType, luck)
+	-- GEÇİCİ (DEV): Shark Rod her atışta Reef Shark tutar (köpekbalığı sahnesini izlemek için). Yayından önce sil.
+	local devFish = if not forced and data.rod == "SharkRod" then "ReefShark" else nil
+	local fishId = forced or devFish or FishService.Roll(ocean, spotType, luck)
 	if not fishId then
 		Remotes.Event("FishingEnded"):FireClient(player, "nofish")
 		return
