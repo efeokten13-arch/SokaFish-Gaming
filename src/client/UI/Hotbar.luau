@@ -386,7 +386,11 @@ function Hotbar.Init()
 	RunService.RenderStepped:Connect(function(dt)
 		local hide = player:GetAttribute("InCutscene") == true or player:GetAttribute("CannonAiming") == true
 		holder.Visible = not hide
-		local wantHint = not hide and selected ~= "Rod" and player:GetAttribute("CanFishHere") == true
+		-- görev kartı açıkken ipucu gösterme: kart zaten aynı şeyi söylüyor
+		local guide = player.PlayerGui:FindFirstChild("GuideGui")
+		local quest = guide and guide:FindFirstChild("Quest")
+		local guideOn = quest ~= nil and quest.Visible
+		local wantHint = not hide and not guideOn and selected ~= "Rod" and player:GetAttribute("CanFishHere") == true
 		if wantHint ~= hintOn then
 			hintOn = wantHint
 			hintLabel.Visible = wantHint

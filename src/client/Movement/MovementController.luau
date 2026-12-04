@@ -83,20 +83,15 @@ local function buildUI()
 	gui.DisplayOrder = 4
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Sol sütun: (Harita, Envanter) üstte, ışınlanma altta
-	local island = Theme.Button(gui, "IslandButton", "🏝️", "My Island", Theme.LeftColumn(1))
-	local main = Theme.Button(gui, "MainButton", "🏠", "Main", Theme.LeftColumn(2))
-	island.Activated:Connect(function()
-		Remotes.Event("TeleportRequest"):FireServer("Island")
-	end)
-	main.Activated:Connect(function()
-		Remotes.Event("TeleportRequest"):FireServer("Main")
-	end)
+	-- My Island / Main ışınlanma butonları artık Harita (SeaMap) penceresinin içinde
 
 	-- Sağ alt: sprint ve dive
+	-- Sprint sadece dokunmatikte (bilgisayarda Shift), Dive sadece yüzerken görünür
 	local step = Theme.ButtonSize + Theme.Gap
 	sprintButton = Theme.Button(gui, "SprintButton", "⚡", "Sprint", UDim2.new(1, -18, 1, -24 - step), Vector2.new(1, 1))
+	sprintButton.Visible = UserInputService.TouchEnabled
 	diveButton = Theme.Button(gui, "DiveButton", "🤿", "Dive", UDim2.new(1, -18, 1, -24), Vector2.new(1, 1))
+	diveButton.Visible = false
 	sprintButton.Activated:Connect(function()
 		sprintToggle = not sprintToggle
 	end)
@@ -140,6 +135,12 @@ function MovementController.Init()
 		if sprintButton then
 			Theme.SetActive(sprintButton, sprinting())
 			Theme.SetActive(diveButton, diveHeld)
+			local hum = getHumanoid()
+			local swim = hum ~= nil and isSwimming(hum)
+			diveButton.Visible = swim
+			if not swim then
+				diveHeld = diveHeld and UserInputService:IsKeyDown(Enum.KeyCode.C)
+			end
 		end
 	end)
 end

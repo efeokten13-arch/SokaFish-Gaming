@@ -675,6 +675,38 @@ local function build()
 		end
 	end)
 
+	-- hızlı ışınlanma: haritanın sol üstünde (eskiden sol sütundaki My Island / Main butonları)
+	local function tpButton(text, pos, target)
+		local b = Instance.new("TextButton")
+		b.Name = target .. "Teleport"
+		b.AnchorPoint = Vector2.new(0, 1)
+		b.Position = pos
+		b.Size = UDim2.fromScale(0.2, 0.08)
+		b.BackgroundColor3 = Color3.fromRGB(60, 38, 22)
+		b.TextColor3 = Color3.fromRGB(255, 236, 190)
+		b.Font = Enum.Font.GothamBold
+		b.TextScaled = true
+		b.Text = text
+		b.ZIndex = 20
+		corner(b, UDim.new(0.3, 0))
+		local bp = Instance.new("UIPadding")
+		bp.PaddingTop = UDim.new(0.18, 0)
+		bp.PaddingBottom = UDim.new(0.18, 0)
+		bp.Parent = b
+		local bs = Instance.new("UIStroke")
+		bs.Color = GOLD
+		bs.Thickness = 2
+		bs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		bs.Parent = b
+		b.Parent = mapFrame
+		b.Activated:Connect(function()
+			close()
+			Remotes.Event("TeleportRequest"):FireServer(target)
+		end)
+	end
+	tpButton("🏝️ My Island", UDim2.new(0, 0, 0, -8), "Island")
+	tpButton("🏠 Main", UDim2.new(0.22, 0, 0, -8), "Main")
+
 	-- sol taraftaki harita butonu (envanter butonunun üstünde)
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "SeaMapButtonGui"
