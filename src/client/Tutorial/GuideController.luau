@@ -26,9 +26,9 @@ local function build()
 
 	card = Instance.new("Frame")
 	card.Name = "Quest"
-	card.AnchorPoint = Vector2.new(0.5, 1)
-	card.Position = UDim2.new(0.5, 0, 1, -170) -- altta ortada, dümen çarkının üstünde (üstteki yön okuyla çakışmasın)
-	card.Size = UDim2.fromOffset(460, 44)
+	card.AnchorPoint = Vector2.new(0, 0)
+	card.Position = UDim2.new(0, 12, 0, 12) -- sol üstte küçük görev kartı (Roblox menüsünün altında, oyunu kapatmasın)
+	card.Size = UDim2.fromOffset(290, 36)
 	card.AutomaticSize = Enum.AutomaticSize.Y
 	card.BackgroundColor3 = Color3.fromRGB(20, 28, 42)
 	card.BackgroundTransparency = 0.15
@@ -43,30 +43,32 @@ local function build()
 	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	st.Parent = card
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 8)
-	pad.PaddingBottom = UDim.new(0, 8)
-	pad.PaddingLeft = UDim.new(0, 14)
-	pad.PaddingRight = UDim.new(0, 14)
+	pad.PaddingTop = UDim.new(0, 6)
+	pad.PaddingBottom = UDim.new(0, 7)
+	pad.PaddingLeft = UDim.new(0, 10)
+	pad.PaddingRight = UDim.new(0, 10)
 	pad.Parent = card
 	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 4)
+	list.Padding = UDim.new(0, 2)
 	list.Parent = card
 
 	title = Instance.new("TextLabel")
-	title.Size = UDim2.new(1, 0, 0, 26)
+	title.Size = UDim2.new(1, 0, 0, 20)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.FredokaOne
-	title.TextSize = 21
+	title.TextSize = 16
+	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextWrapped = true
 	title.AutomaticSize = Enum.AutomaticSize.Y
 	title.TextColor3 = GOLD
 	title.Parent = card
 
 	tip = Instance.new("TextLabel")
-	tip.Size = UDim2.new(1, 0, 0, 22)
+	tip.Size = UDim2.new(1, 0, 0, 16)
 	tip.BackgroundTransparency = 1
 	tip.Font = Enum.Font.GothamMedium
-	tip.TextSize = 17
+	tip.TextSize = 13
+	tip.TextXAlignment = Enum.TextXAlignment.Left
 	tip.TextWrapped = true
 	tip.AutomaticSize = Enum.AutomaticSize.Y
 	tip.TextColor3 = Color3.fromRGB(235, 240, 250)
@@ -77,7 +79,7 @@ end
 local function pop()
 	local s = card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	s.Parent = card
-	s.Scale = 1.15
+	s.Scale = 1.08
 	TweenService:Create(s, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
