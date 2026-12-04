@@ -16,11 +16,11 @@ return {
 	-- Her ada bir liste: birden fazla parça yazarsan sırayla çalar. Boş ("") kalan ada Warm'ın müziğini çalar.
 	-- Warm da boşsa yukarıdaki Music listesi kullanılır.
 	IslandMusic = {
-		Warm = { "" }, -- Island Breeze
-		Coral = { "" }, -- Mermaid Island
-		Swamp = { "" }, -- Shrouded Swamp
-		Frost = { "" }, -- Frostbite Fjord
-		Ashen = { "" }, -- Ashen Caldera
+		Warm = { "rbxassetid://111167379087001" }, -- Island Breeze
+		Coral = { "rbxassetid://108535555472289" }, -- Mermaid Island
+		Swamp = { "rbxassetid://78372990857905" }, -- Shrouded Swamp
+		Frost = { "rbxassetid://119556851675862" }, -- Frostbite Fjord
+		Ashen = { "rbxassetid://76389834772238" }, -- Ashen Caldera
 	},
 	MusicCrossfade = 2.5, -- bölge değişince eski müzik bu kadar saniyede söner, yenisi açılır
 	IslandRadius = 1200, -- Swamp/Frost/Ashen: Workspace.SeaMapDestinations.<id> parçasına bu kadar yakınsan o adadasın
