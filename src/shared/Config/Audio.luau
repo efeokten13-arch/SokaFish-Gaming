@@ -58,4 +58,40 @@ return {
 	RewardPop = "rbxassetid://109359226723492", -- her ödül kartı çıkınca "pop"
 	GateCreak = "rbxassetid://9120839599", -- ahşap kapı gıcırtısı (yavaş çalınır = dev kapı)
 	ChainRattle = "rbxassetid://9116791182", -- vinç zinciri şıngırtısı
+
+	-- ÖZGÜN SESLER (SokaFish ses paketi, kodla sentezlendi). Dosyalar: sokafish-sfx.zip
+	-- Yükledikten sonra numarayı "rbxassetid://123..." şeklinde yapıştırın. Boş ("") = sessiz, oyun bozulmaz.
+	UIClick = "", -- bütün butonlar (otomatik)
+	UIOpen = "", -- menü açılınca (envanter, kitap, harita, dükkân, havuz ekranı)
+	UIClose = "", -- menü kapanınca
+	NotifyDing = "", -- normal bildirim
+	ErrorBonk = "", -- kırmızı (hata) bildirim, depo dolu, uzaktasın
+	Cast = "", -- olta atma vuşu (3B, herkes duyar)
+	BobberPlop = "", -- şamandıra suya düşer (3B, herkes duyar)
+	FishEscape = "", -- balık kaçtı / erken / geç bastın
+	SellCoins = "", -- satış ve havuzdan satış (para fışkırması)
+
+	-- Ses seviyeleri (0-1). Kulağa göre buradan ayarlayın.
+	Volumes = {
+		UIClick = 0.35,
+		UIOpen = 0.45,
+		UIClose = 0.4,
+		NotifyDing = 0.4,
+		ErrorBonk = 0.35,
+		Cast = 0.7,
+		BobberPlop = 0.8,
+		FishEscape = 0.55,
+		SellCoins = 0.6,
+	},
+
+	-- Açılınca/kapanınca UIOpen/UIClose çalan menüler: ScreenGui adı, ya da "ScreenGui/Çerçeve" (Visible izlenir)
+	MenuGuis = {
+		"InventoryGui/Backpack",
+		"CollectionBookGui",
+		"SeaMapGui",
+		"ShopGui",
+		"PoolScreenGui",
+	},
+	-- Bu ScreenGui'lerin butonları otomatik tıklama sesi çalmaz (kendi sesleri var)
+	NoClickGuis = { "FishingGui", "ShopGui" },
 }

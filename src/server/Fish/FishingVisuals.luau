@@ -12,6 +12,25 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Cfg = require(Shared:WaitForChild("Config"):WaitForChild("Fishing"))
 local RodModelBuilder = require(Shared:WaitForChild("RodModelBuilder"))
 local FishModelBuilder = require(Shared:WaitForChild("FishModelBuilder"))
+local Audio = require(Shared:WaitForChild("Config"):WaitForChild("Audio"))
+
+-- Server'da çalınan 3B ses: yakındaki herkes duyar. Audio'da numara boşsa sessiz.
+local function sound3D(parent: Instance?, name: string)
+	local id = (Audio :: any)[name]
+	if not parent or type(id) ~= "string" or id == "" then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = ((Audio :: any).Volumes or {})[name] or 0.6
+	s.PlaybackSpeed = 0.95 + math.random() * 0.1
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = 10
+	s.RollOffMaxDistance = 90
+	s.Parent = parent
+	s:Play()
+	game:GetService("Debris"):AddItem(s, 4)
+end
 
 local FishingVisuals = {}
 
@@ -275,6 +294,7 @@ function FishingVisuals.Cast(player: Player, spot: BasePart, rodId: string)
 	end
 
 	poseRod(st, 50, 0.25) -- geri savur
+	sound3D(rod.PrimaryPart, "Cast") -- vuşun tepe noktası ileri atışa denk gelir
 	task.delay(0.25, function()
 		if st.rod ~= rod then
 			return
@@ -294,6 +314,7 @@ function FishingVisuals.Cast(player: Player, spot: BasePart, rodId: string)
 				return
 			end
 			startBob(st, target)
+			sound3D(bobber, "BobberPlop")
 			poseRod(st, 0, 0.4)
 		end)
 		fly:Play()
