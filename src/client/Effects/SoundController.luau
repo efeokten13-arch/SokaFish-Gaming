@@ -24,7 +24,14 @@ local function setMusicVolume(v, time)
 	TweenService:Create(music, TweenInfo.new(time or 2), { Volume = v }):Play()
 end
 
+local ducked = false -- görev müziği (QuestMusic) çalarken ada müziği susar
+local currentRegionId: string? = nil -- şu anki bölge (aşağıda güncellenir)
+local updateOcean: (string) -> () -- aşağıda tanımlanır (SetStormy kullanır)
+
 local function targetVolume()
+	if ducked then
+		return 0
+	end
 	return if stormy then Audio.MusicStormVolume else baseVolume
 end
 
@@ -58,6 +65,9 @@ function SoundController.SetStormy(on: boolean)
 	stormy = on
 	if music then
 		setMusicVolume(targetVolume(), 1.5)
+	end
+	if currentRegionId then
+		updateOcean(currentRegionId)
 	end
 end
 
@@ -109,7 +119,6 @@ local function listFor(region: string): { string }
 	return out
 end
 
-local currentRegionId: string? = nil
 local trackIndex = {}
 
 local function playRegion(region: string)
@@ -153,8 +162,59 @@ local function playRegion(region: string)
 	end
 end
 
+-- Okyanus ortam sesi: Audio.OceanRegions'taki adalarda çalar, diğerlerinde söner
+local ocean: Sound? = nil
+updateOcean = function(region: string)
+	if not ocean then
+		return
+	end
+	local on = (Audio.OceanRegions or {})[region] == true
+	local vol = ((Audio.Volumes or {}).OceanShore or 0.3) * (if stormy then 0.5 else 1)
+	TweenService:Create(ocean, TweenInfo.new(Audio.MusicCrossfade or 2.5), { Volume = if on then vol else 0 }):Play()
+end
+
+-- Görev müziği SoundService'e "QuestMusic" adıyla eklenir (Combat/GateCinematics): o sürece ada müziğini kıs
+local function watchQuestMusic()
+	local function onSound(c: Instance)
+		if not c:IsA("Sound") or c.Name ~= "QuestMusic" then
+			return
+		end
+		ducked = true
+		setMusicVolume(0, 1.5)
+		local function release()
+			if ducked then
+				ducked = false
+				if music then
+					setMusicVolume(targetVolume(), 3)
+				end
+			end
+		end
+		c.Destroying:Connect(release)
+		c.AncestryChanged:Connect(function(_, parent)
+			if parent == nil then
+				release()
+			end
+		end)
+	end
+	for _, c in SoundService:GetChildren() do
+		onSound(c)
+	end
+	SoundService.ChildAdded:Connect(onSound)
+end
+
 local function startMusic()
+	watchQuestMusic()
+	if Audio.OceanShore and Audio.OceanShore ~= "" then
+		ocean = Instance.new("Sound")
+		ocean.Name = "OceanAmbience"
+		ocean.SoundId = Audio.OceanShore
+		ocean.Looped = true
+		ocean.Volume = 0
+		ocean.Parent = SoundService
+		ocean:Play()
+	end
 	playRegion(currentRegion())
+	updateOcean(currentRegion())
 	-- ilk girişten bir süre sonra kısılsın
 	task.delay(Audio.MusicFadeAfter, function()
 		baseVolume = Audio.MusicVolume
@@ -173,6 +233,7 @@ local function startMusic()
 		local r = currentRegion()
 		if r ~= currentRegionId then
 			playRegion(r)
+			updateOcean(r)
 		end
 	end)
 end

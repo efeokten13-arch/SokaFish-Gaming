@@ -2,6 +2,29 @@
 -- Everything here is cosmetic and runs on each player's own screen.
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Audio = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Audio"))
+
+-- Kürek suya girince "şlap" (3B: yakındaki herkes kendi ekranında duyar). Audio.PaddleSplash boşsa sessiz.
+local localPlayer = game:GetService("Players").LocalPlayer
+
+local function splash(part, gain)
+	local id = Audio.PaddleSplash
+	if not part or not id or id == "" then
+		return
+	end
+	local snd = Instance.new("Sound")
+	snd.SoundId = id
+	-- her vuruş biraz farklı şiddette: tekrar eden "aynı ses" hissini azaltır
+	snd.Volume = ((Audio.Volumes or {}).PaddleSplash or 0.28) * (gain or 1) * (0.7 + math.random() * 0.3)
+	snd.PlaybackSpeed = 0.9 + math.random() * 0.2
+	snd.RollOffMode = Enum.RollOffMode.InverseTapered
+	snd.RollOffMinDistance = 8
+	snd.RollOffMaxDistance = 70
+	snd.Parent = part
+	snd:Play()
+	game:GetService("Debris"):AddItem(snd, 2)
+end
 
 local active = {}
 
@@ -128,6 +151,21 @@ RunService.RenderStepped:Connect(function(dt)
 			local rate = model:GetAttribute("StrokeRate") or 2.9
 			s.k += ((math.abs(throttle) > 0.05 and 1 or 0) - s.k) * math.min(1, dt * 6)
 			s.phase += dt * rate * throttle
+
+			-- vuruş anı: kano = her yarım turda bir taraf, kayık = her turda iki kürek birden
+			local strokeLen = if s.oars then 2 * math.pi else math.pi
+			local stroke = math.floor(s.phase / strokeLen)
+			if s.lastStroke ~= nil and stroke ~= s.lastStroke and s.k > 0.5 then
+				local mine = localPlayer.Character ~= nil and hum.Parent == localPlayer.Character
+				local g = if mine then 1 else 0.6 -- başkalarının küreği daha kısık
+				if s.oars then
+					splash(s.oars.oars[1].blade, 0.75 * g)
+					splash(s.oars.oars[-1].blade, 0.75 * g)
+				else
+					splash(if stroke % 2 == 0 then s.paddle.bladeR else s.paddle.bladeL, g)
+				end
+			end
+			s.lastStroke = stroke
 
 			if s.oars then
 				updateOars(s, dt)

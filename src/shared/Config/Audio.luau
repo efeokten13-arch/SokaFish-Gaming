@@ -35,7 +35,7 @@ return {
 	NewFish = "rbxassetid://1839881844", -- yeni tür ilk kez tutulunca kısa fanfar
 	CatchJingle = "rbxassetid://1848281810", -- balık tutunca kısa müzik
 	HoHo = "rbxassetid://140460517641927", -- yaşlı balıkçının "Ho ho!" kahkahası (öğretici)
-	Click = "rbxassetid://9125703162", -- öğreticide cevap butonu (küçük su sesi)
+	Click = "rbxassetid://88424780620282", -- öğretici / dükkân butonları (eskiden su sesiydi; artık UIClick ile aynı)
 	StormCatch = "rbxassetid://130457325001606", -- fırtınada tutunca gök gürültüsü
 	Purchase = "rbxassetid://91609406292294", -- olta / tekne alınca para eksilme sesi (retro kasa "ka-ching")
 
@@ -84,8 +84,21 @@ return {
 	FishEscape = "rbxassetid://118544104850912", -- balık kaçtı / erken / geç bastın
 	SellCoins = "rbxassetid://99832732852599", -- satış ve havuzdan satış (para fışkırması)
 
+	-- ATMOSFER (özgün). Numaraları yükledikten sonra yazın; boş = sessiz.
+	PaddleSplash = "", -- kürek suya girince (3B, herkes duyar)
+	BoatCreak = "", -- ahşap tekne gıcırtısı, tekne kullanılırken ara ara (3B)
+	BoatWater = "", -- tekne giderken su yarılması, hızla açılır (3B, döngü)
+	OceanShore = "", -- kıyı dalgaları + martılar (2B ortam döngüsü)
+	OceanRegions = { Warm = true, Coral = true }, -- okyanus ortam sesinin çaldığı adalar
+	BoatCreakEvery = { 6, 14 }, -- gıcırtı en az / en çok kaç saniyede bir
+
 	-- Ses seviyeleri (0-1). Kulağa göre buradan ayarlayın.
 	Volumes = {
+		-- Atmosfer: müziğin altında kalacak şekilde kısık. SokaFish ses paketi sayfasındaki mikserle ayarlandı.
+		PaddleSplash = 0.28, -- kendi küreğin (diğer oyuncularınki bunun %60'ı)
+		BoatCreak = 0.18,
+		BoatWater = 0.25, -- tam hızdaki seviye
+		OceanShore = 0.15,
 		UIClick = 0.35,
 		UIOpen = 0.45,
 		UIClose = 0.4,

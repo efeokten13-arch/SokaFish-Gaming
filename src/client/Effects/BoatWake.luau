@@ -3,6 +3,24 @@
 -- "Kayak" tag'li her tekneye (BoatController'ın kullandığı tag) iki Trail eklenir; hız arttıkça belirginleşir.
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Audio = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Audio"))
+
+-- Tekne sesleri (3B, hull'a bağlı): hızla açılan su yarılması + ara ara ahşap gıcırtısı
+local function newSound(hull, id, looped)
+	if not id or id == "" then
+		return nil
+	end
+	local snd = Instance.new("Sound")
+	snd.SoundId = id
+	snd.Looped = looped
+	snd.Volume = 0
+	snd.RollOffMode = Enum.RollOffMode.InverseTapered
+	snd.RollOffMinDistance = 10
+	snd.RollOffMaxDistance = 90
+	snd.Parent = hull
+	return snd
+end
 
 local BoatWake = {}
 
@@ -42,8 +60,12 @@ local function setup(model)
 		t.Parent = hull
 		table.insert(trails, t)
 	end
+	local water = newSound(hull, Audio.BoatWater, true)
+	if water then
+		water:Play()
+	end
 	local wheel = model:FindFirstChild("Wheel")
-	wakes[model] = { hull = hull, trails = trails, wheel = wheel and wheel:FindFirstChild("Hinge"), seat = model:FindFirstChildWhichIsA("VehicleSeat", true), spin = 0 }
+	wakes[model] = { hull = hull, trails = trails, wheel = wheel and wheel:FindFirstChild("Hinge"), seat = model:FindFirstChildWhichIsA("VehicleSeat", true), spin = 0, water = water, nextCreak = os.clock() + math.random() * 4 }
 end
 
 function BoatWake.Init()
@@ -88,6 +110,26 @@ function BoatWake.Init()
 			for _, t in w.trails do
 				t.Enabled = on
 				t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, alpha), NumberSequenceKeypoint.new(1, 1) })
+			end
+			-- su sesi: hız arttıkça yükselir ve tizleşir
+			local vols = Audio.Volumes or {}
+			if w.water then
+				local k = math.clamp((speed - 2) / 20, 0, 1)
+				w.water.Volume += (k * (vols.BoatWater or 0.45) - w.water.Volume) * 0.5
+				w.water.PlaybackSpeed = 0.85 + k * 0.35
+			end
+			-- gıcırtı: tekne kullanılırken ara ara (Audio.BoatCreakEvery)
+			local used = speed > 1.5 or (w.seat and w.seat.Occupant ~= nil)
+			if used and os.clock() > w.nextCreak and Audio.BoatCreak and Audio.BoatCreak ~= "" then
+				local every = Audio.BoatCreakEvery or { 6, 14 }
+				w.nextCreak = os.clock() + every[1] + math.random() * (every[2] - every[1])
+				local c = newSound(w.hull, Audio.BoatCreak, false)
+				if c then
+					c.Volume = (vols.BoatCreak or 0.35) * (0.6 + math.random() * 0.4)
+					c.PlaybackSpeed = 0.85 + math.random() * 0.3
+					c:Play()
+					game:GetService("Debris"):AddItem(c, 3)
+				end
 			end
 		end
 	end)
