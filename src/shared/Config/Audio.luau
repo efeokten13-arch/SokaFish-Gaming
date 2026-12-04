@@ -85,10 +85,10 @@ return {
 	SellCoins = "rbxassetid://99832732852599", -- satış ve havuzdan satış (para fışkırması)
 
 	-- ATMOSFER (özgün). Numaraları yükledikten sonra yazın; boş = sessiz.
-	PaddleSplash = "", -- kürek suya girince (3B, herkes duyar)
-	BoatCreak = "", -- ahşap tekne gıcırtısı, tekne kullanılırken ara ara (3B)
-	BoatWater = "", -- tekne giderken su yarılması, hızla açılır (3B, döngü)
-	OceanShore = "", -- kıyı dalgaları + martılar (2B ortam döngüsü)
+	PaddleSplash = "rbxassetid://74771576717362", -- kürek suya girince (3B, herkes duyar)
+	BoatCreak = "rbxassetid://87911554163890", -- ahşap tekne gıcırtısı, tekne kullanılırken ara ara (3B)
+	BoatWater = "rbxassetid://73388106841240", -- tekne giderken su yarılması, hızla açılır (3B, döngü)
+	OceanShore = "rbxassetid://128365848372932", -- kıyı dalgaları + martılar (2B ortam döngüsü)
 	OceanRegions = { Warm = true, Coral = true }, -- okyanus ortam sesinin çaldığı adalar
 	BoatCreakEvery = { 6, 14 }, -- gıcırtı en az / en çok kaç saniyede bir
 
