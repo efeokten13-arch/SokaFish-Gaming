@@ -5,9 +5,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Audio = require(Shared:WaitForChild("Config"):WaitForChild("Audio"))
+local Atoll = require(Shared:WaitForChild("Config"):WaitForChild("Atoll"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local SoundController = {}
@@ -62,25 +65,115 @@ function SoundController.IsStormy(): boolean
 	return stormy
 end
 
-local function startMusic()
-	music = Instance.new("Sound")
-	music.Name = "TownMusic"
-	music.Volume = Audio.MusicStartVolume
-	music.Looped = false
-	music.Parent = SoundService
-	local i = 0
-	local function nextTrack()
-		i = i % #Audio.Music + 1
-		music.SoundId = Audio.Music[i]
-		music.TimePosition = 0
-		music:Play()
+-- Ada müzikleri ------------------------------------------------------------
+-- Oyuncunun bulunduğu bölge: Coral = atol (RegionWater ile aynı kural), diğer adalar
+-- Workspace.SeaMapDestinations.<id> parçasına yakınlıkla, hiçbiri değilse Warm.
+local function currentRegion(): string
+	local cam = Workspace.CurrentCamera
+	local pos = cam and cam.CFrame.Position or Vector3.zero
+	if pos.X > Atoll.RegionMinX then
+		return "Coral"
 	end
-	music.Ended:Connect(nextTrack)
-	nextTrack()
+	local dest = Workspace:FindFirstChild("SeaMapDestinations")
+	if dest then
+		for id in Audio.IslandMusic or {} do
+			if id ~= "Warm" and id ~= "Coral" then
+				local p = dest:FindFirstChild(id)
+				if p and p:IsA("BasePart") and (p.Position - pos).Magnitude < (Audio.IslandRadius or 1200) then
+					return id
+				end
+			end
+		end
+	end
+	return "Warm"
+end
+
+local function listFor(region: string): { string }
+	local out = {}
+	local l = (Audio.IslandMusic or {})[region]
+	for _, id in (if type(l) == "string" then { l } else l or {}) do
+		if id ~= "" then
+			table.insert(out, id)
+		end
+	end
+	if #out == 0 and region ~= "Warm" then
+		return listFor("Warm")
+	end
+	if #out == 0 then
+		for _, id in Audio.Music or {} do
+			if id ~= "" then
+				table.insert(out, id)
+			end
+		end
+	end
+	return out
+end
+
+local currentRegionId: string? = nil
+local trackIndex = {}
+
+local function playRegion(region: string)
+	currentRegionId = region
+	local list = listFor(region)
+	if #list == 0 then
+		return
+	end
+	-- aynı parça zaten çalıyorsa (ör. müziği olmayan ada Warm'ınkine düştü) kesme
+	if music and music.Parent and table.find(list, music.SoundId) then
+		return
+	end
+	local i = (trackIndex[region] or 0) % #list + 1
+	trackIndex[region] = i
+	local s = Instance.new("Sound")
+	s.Name = "Music_" .. region
+	s.SoundId = list[i]
+	s.Volume = 0
+	s.Looped = #list == 1
+	s.Parent = SoundService
+	s.Ended:Connect(function()
+		if music == s and #list > 1 then
+			local j = trackIndex[region] % #list + 1
+			trackIndex[region] = j
+			s.SoundId = list[j]
+			s.TimePosition = 0
+			s:Play()
+		end
+	end)
+	s:Play()
+	local old = music
+	music = s
+	local fade = TweenInfo.new(Audio.MusicCrossfade or 2.5)
+	TweenService:Create(s, fade, { Volume = targetVolume() }):Play()
+	if old then
+		local t = TweenService:Create(old, fade, { Volume = 0 })
+		t.Completed:Connect(function()
+			old:Destroy()
+		end)
+		t:Play()
+	end
+end
+
+local function startMusic()
+	playRegion(currentRegion())
 	-- ilk girişten bir süre sonra kısılsın
 	task.delay(Audio.MusicFadeAfter, function()
 		baseVolume = Audio.MusicVolume
-		setMusicVolume(targetVolume(), 4)
+		if music then
+			setMusicVolume(targetVolume(), 4)
+		end
+	end)
+	-- saniyede bir bölge kontrolü
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 1 then
+			return
+		end
+		acc = 0
+		local r = currentRegion()
+		if r ~= currentRegionId then
+			playRegion(r)
+		end
 	end)
 end
 

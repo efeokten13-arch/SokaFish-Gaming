@@ -7,10 +7,23 @@ return {
 		"rbxassetid://1839578771", -- Charming View Ukulele (APM)
 		"rbxassetid://1845913205", -- Walking On The Beach - Hawaii ukulele (APM)
 	},
-	MusicStartVolume = 0, -- (eskisi 0.5) şimdilik kapalı -- oyuna ilk girince
-	MusicVolume = 0, -- (eskisi 0.16) şimdilik kapalı -- birkaç saniye sonra kısılır
+	MusicStartVolume = 0.35, -- oyuna ilk girince
+	MusicVolume = 0.18, -- birkaç saniye sonra kısılır
 	MusicFadeAfter = 20, -- kaç sn sonra kısılsın
-	MusicStormVolume = 0, -- (eskisi 0.06) şimdilik kapalı -- fırtınanın altındayken (yağmur duyulsun)
+	MusicStormVolume = 0.07, -- fırtınanın altındayken (yağmur duyulsun)
+
+	-- ADA MÜZİKLERİ (özgün). Oyuncu adaya/bölgeye girince müzik yumuşakça değişir.
+	-- Her ada bir liste: birden fazla parça yazarsan sırayla çalar. Boş ("") kalan ada Warm'ın müziğini çalar.
+	-- Warm da boşsa yukarıdaki Music listesi kullanılır.
+	IslandMusic = {
+		Warm = { "" }, -- Island Breeze
+		Coral = { "" }, -- Mermaid Island
+		Swamp = { "" }, -- Shrouded Swamp
+		Frost = { "" }, -- Frostbite Fjord
+		Ashen = { "" }, -- Ashen Caldera
+	},
+	MusicCrossfade = 2.5, -- bölge değişince eski müzik bu kadar saniyede söner, yenisi açılır
+	IslandRadius = 1200, -- Swamp/Frost/Ashen: Workspace.SeaMapDestinations.<id> parçasına bu kadar yakınsan o adadasın
 
 	Rain = "rbxassetid://5911952995", -- yağmur döngüsü
 	RainVolume = 0.7,
@@ -61,15 +74,15 @@ return {
 
 	-- ÖZGÜN SESLER (SokaFish ses paketi, kodla sentezlendi). Dosyalar: sokafish-sfx.zip
 	-- Yükledikten sonra numarayı "rbxassetid://123..." şeklinde yapıştırın. Boş ("") = sessiz, oyun bozulmaz.
-	UIClick = "", -- bütün butonlar (otomatik)
-	UIOpen = "", -- menü açılınca (envanter, kitap, harita, dükkân, havuz ekranı)
-	UIClose = "", -- menü kapanınca
-	NotifyDing = "", -- normal bildirim
-	ErrorBonk = "", -- kırmızı (hata) bildirim, depo dolu, uzaktasın
-	Cast = "", -- olta atma vuşu (3B, herkes duyar)
-	BobberPlop = "", -- şamandıra suya düşer (3B, herkes duyar)
-	FishEscape = "", -- balık kaçtı / erken / geç bastın
-	SellCoins = "", -- satış ve havuzdan satış (para fışkırması)
+	UIClick = "rbxassetid://88424780620282", -- bütün butonlar (otomatik)
+	UIOpen = "rbxassetid://126704293620681", -- menü açılınca (envanter, kitap, harita, dükkân, havuz ekranı)
+	UIClose = "rbxassetid://79712232310008", -- menü kapanınca
+	NotifyDing = "rbxassetid://133580164220337", -- normal bildirim
+	ErrorBonk = "rbxassetid://105574312298944", -- kırmızı (hata) bildirim, depo dolu, uzaktasın
+	Cast = "rbxassetid://120700272513083", -- olta atma vuşu (3B, herkes duyar)
+	BobberPlop = "rbxassetid://87731663082283", -- şamandıra suya düşer (3B, herkes duyar)
+	FishEscape = "rbxassetid://118544104850912", -- balık kaçtı / erken / geç bastın
+	SellCoins = "rbxassetid://99832732852599", -- satış ve havuzdan satış (para fışkırması)
 
 	-- Ses seviyeleri (0-1). Kulağa göre buradan ayarlayın.
 	Volumes = {
