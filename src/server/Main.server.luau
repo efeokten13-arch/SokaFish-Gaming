@@ -21,6 +21,8 @@ local services = {
 	require(Server.Combat.CannonService),
 	require(Server.Combat.PracticeService),
 	require(Server.Combat.BattleService),
+	require(Server.Combat.SwordService),
+	require(Server.Combat.EnemyService),
 	require(Server.Treasure.TreasureService),
 	require(Server.Treasure.WreckService),
 	require(Server.Map.AltarService),

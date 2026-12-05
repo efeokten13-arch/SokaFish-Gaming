@@ -44,7 +44,12 @@ local EVENTS = {
 	"PoolSell", -- client -> server: havuzdaki i. balığı sat (havuz TV'sinden)
 
 	-- Eşyalar
-	"EquipTool", -- client -> server: dümen çarkından araç seç ("Rod" | nil = elleri boşalt)
+	"EquipTool", -- client -> server: dümen çarkından araç seç ("Rod" | "Sword", kılıç id | nil = elleri boşalt)
+
+	-- Kılıç dövüşü (Combat/SwordService, client/Combat/SwordController)
+	"SwordSwing", -- client -> server: savur (kombo no) | server -> tüm client'lar: (oyuncu, kombo no, kılıç id) animasyonu oynat
+	"SwordHit", -- server -> tüm client'lar: (hedef model, hasar, vuruş noktası, saldıran oyuncu) kıvılcım + hasar sayısı
+	"EnemySwing", -- server -> tüm client'lar: (düşman modeli, windup sn) iskelet kılıcını kaldırıp indirir (Combat/EnemyService)
 	"LootReveal", -- server -> client: sandık / enkaz açıldı (tür "chest"|"wreck", model, ödüller {id, amount, tier}, en nadir tier)
 	"CastCinematic", -- server -> client: özel atış sahnesi (tür "epic"|"golden"|"shark", su noktası, fishId, kutsamalı mı)
 	"AltarSacrifice", -- server -> client: balık fedası sahnesi (fishId, sunak parçası, Temple Keeper modeli)

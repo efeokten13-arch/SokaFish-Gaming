@@ -3,6 +3,8 @@
 --   1 = Olta  -> dümen döner, olta tepeye gelir, parlar; olta ele alınır ve "At" butonu çıkar
 --               (olta seçili değilken denizde bile "At" butonu çıkmaz: client/Fishing/ReelingController)
 --   2 = Çanta -> balık çantasını açar (UI/Inventory)
+--   3 = Kılıç -> kılıç ele alınır (Combat/SwordService). Kılıç elindeyken tekrar basınca sıradaki kılıca geçer,
+--               son kılıçtan sonra eller boşalır. Savurma: client/Combat/SwordController
 --   Seçili tutamağa tekrar basınca olta bırakılır, dümen geri döner.
 -- Server tarafı: Remotes "EquipTool" -> FishingService (oyuncunun "Equipped" attribute'u = "Rod" | nil)
 -- İleride yeni araç eklemek için SLOTS listesine bir satır ekle (boş tutamaklar "knob").
@@ -17,6 +19,7 @@ local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Economy = require(Shared:WaitForChild("Config"):WaitForChild("Economy"))
+local Swords = require(Shared:WaitForChild("Config"):WaitForChild("Swords"))
 
 local Hotbar = {}
 
@@ -34,7 +37,7 @@ local HANDLE = 58 -- tutamak boyu
 local SLOTS = {
 	{ angle = -60, kind = "knob" },
 	{ angle = -30, kind = "tool", id = "Rod", icon = "🎣", key = Enum.KeyCode.One, keyText = "1" },
-	{ angle = 0, kind = "knob" },
+	{ angle = 0, kind = "tool", id = "Sword", icon = "⚔", key = Enum.KeyCode.Three, keyText = "3" },
 	{ angle = 30, kind = "action", id = "Bag", icon = "🎒", key = Enum.KeyCode.Two, keyText = "2", name = "Backpack" },
 	{ angle = 60, kind = "knob" },
 }
@@ -96,12 +99,16 @@ local function refreshLook()
 		target = -s.angle
 	end
 	TweenService:Create(rotor, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = target }):Play()
-	if selected == "Rod" then
-		nameLabel.Text = rodName
+	if selected == "Rod" or selected == "Sword" then
+		local shown = selected
+		local swordId = player:GetAttribute("SwordId")
+		local sdef = swordId and Swords.Defs[swordId]
+		nameLabel.Text = if selected == "Rod" then rodName else (sdef and sdef.displayName or "Sword")
 		nameLabel.TextTransparency = 0
 		nameLabel.TextStrokeTransparency = 0.4
+		local text = nameLabel.Text
 		task.delay(1.6, function()
-			if selected == "Rod" then
+			if selected == shown and nameLabel.Text == text then
 				TweenService:Create(nameLabel, TweenInfo.new(0.6), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 			end
 		end)
@@ -111,13 +118,25 @@ local function refreshLook()
 	end
 end
 
-local function setSelected(id)
-	if selected == id then
+local function setSelected(id, swordId)
+	if selected == id and not swordId then
 		return
 	end
 	selected = id
-	Remotes.Event("EquipTool"):FireServer(id)
+	Remotes.Event("EquipTool"):FireServer(id, swordId)
 	refreshLook()
+end
+
+-- kılıç tutamağına tekrar basınca: sıradaki kılıç; sonuncudan sonra eller boş
+local function cycleSword()
+	local cur = player:GetAttribute("SwordId")
+	local idx = table.find(Swords.Order, cur) or 0
+	local nextId = Swords.Order[idx + 1]
+	if nextId then
+		setSelected("Sword", nextId)
+	else
+		setSelected(nil)
+	end
 end
 
 local function wobble()
@@ -134,7 +153,11 @@ local function activate(slot)
 		return
 	end
 	if slot.kind == "tool" then
-		setSelected(if selected == slot.id then nil else slot.id)
+		if slot.id == "Sword" and selected == "Sword" then
+			cycleSword()
+		else
+			setSelected(if selected == slot.id then nil else slot.id)
+		end
 	elseif slot.id == "Bag" then
 		wobble()
 		if inventory and inventory.Toggle then
@@ -364,6 +387,11 @@ function Hotbar.Init()
 	end)
 
 	-- server kararı esastır (olta yoksa vs. geri alır)
+	player:GetAttributeChangedSignal("SwordId"):Connect(function()
+		if selected == "Sword" then
+			refreshLook()
+		end
+	end)
 	player:GetAttributeChangedSignal("Equipped"):Connect(function()
 		local v = player:GetAttribute("Equipped")
 		if v ~= selected then

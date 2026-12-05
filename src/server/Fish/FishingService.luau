@@ -305,7 +305,10 @@ function FishingService.Init()
 			player:SetAttribute("Equipped", "Rod")
 			FishingVisuals.Equip(player, data.rod)
 		else
-			player:SetAttribute("Equipped", nil)
+			-- "Sword" ise Equipped'i Combat/SwordService ayarlar; burada sadece oltayı bırak
+			if tool ~= "Sword" then
+				player:SetAttribute("Equipped", nil)
+			end
 			if sessions[player] then
 				endSession(player, "stowed")
 			end
