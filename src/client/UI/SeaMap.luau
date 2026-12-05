@@ -83,7 +83,7 @@ local function dot(parent, x, y, d, color, transp, ar)
 end
 
 local function isUnlocked(isl)
-	return boatLevel >= isl.level
+	return boatLevel >= isl.level and (isl.attribute == nil or player:GetAttribute(isl.attribute) == true)
 end
 
 -- parşömen -----------------------------------------------------------------------
@@ -727,6 +727,16 @@ end
 function SeaMapUI.Init()
 	build()
 	select(SeaMap.Islands[1].id)
+	-- attribute ile açılan adalar (ör. Island3Unlocked) değişince kilitleri yeniden çiz
+	for _, isl in SeaMap.Islands do
+		if isl.attribute then
+			player:GetAttributeChangedSignal(isl.attribute):Connect(function()
+				for _, other in SeaMap.Islands do
+					styleMarker(other)
+				end
+			end)
+		end
+	end
 
 	Remotes.Event("DataUpdated").OnClientEvent:Connect(function(data)
 		if data then

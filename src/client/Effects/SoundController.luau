@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Audio = require(Shared:WaitForChild("Config"):WaitForChild("Audio"))
 local Atoll = require(Shared:WaitForChild("Config"):WaitForChild("Atoll"))
+local Swamp = require(Shared:WaitForChild("Config"):WaitForChild("Swamp"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local SoundController = {}
@@ -81,6 +82,9 @@ end
 local function currentRegion(): string
 	local cam = Workspace.CurrentCamera
 	local pos = cam and cam.CFrame.Position or Vector3.zero
+	if Swamp.Contains(pos) then
+		return "Swamp"
+	end
 	if pos.X > Atoll.RegionMinX then
 		return "Coral"
 	end

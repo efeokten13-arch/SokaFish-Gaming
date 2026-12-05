@@ -59,6 +59,10 @@ local function travel(player: Player, id: any)
 		DataService.Notify(player, (isl :: any).lockedMessage or string.format(SeaMap.LockedMessage, isl.level), RED)
 		return
 	end
+	if (isl :: any).attribute and player:GetAttribute((isl :: any).attribute) ~= true then
+		DataService.Notify(player, (isl :: any).lockedMessage or SeaMap.ComingSoonMessage, RED)
+		return
+	end
 	local now = os.clock()
 	if last[player] and now - last[player] < COOLDOWN then
 		return

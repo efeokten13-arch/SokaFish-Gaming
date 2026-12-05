@@ -33,6 +33,11 @@ function Builder.Atoll(stage)
 	require(script.Atoll).Build(stage)
 end
 
+-- 3. ada: Shrouded Swamp (Bataklık Takımadası). stage: nil | "terrain" | "props" | "harbor" | "cove" | "jade" | "ruin" | "outer" | "forest" | "markers"
+function Builder.Swamp(stage)
+	require(script.Swamp).Build(stage)
+end
+
 -- Ana adayı yeni kıyı çizgisine göre baştan kur (arazi + yapılar + bitkiler)
 function Builder.RebuildMainIsland()
 	local c = cfg()

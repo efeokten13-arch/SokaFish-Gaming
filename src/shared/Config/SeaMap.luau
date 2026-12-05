@@ -25,6 +25,7 @@ export type SeaIsland = {
 	description: string,
 	travel: string?,
 	lockedMessage: string?, -- kilitliyken gösterilecek özel yazı (yoksa LockedMessage)
+	attribute: string?, -- ayrıca bu oyuncu attribute'u true olmalı (ör. "Island3Unlocked")
 	seed: number,
 	theme: string?,
 }
@@ -62,8 +63,10 @@ SeaMap.Islands = {
 	{ id = "Coral", name = "Mermaid Island", x = 0.35, y = 0.66, level = 4, image = "", theme = "coral", seed = 2, travel = "Dest",
 		lockedMessage = "Buy the Warship to unlock Mermaid Island!",
 		description = "Temples, wrecks and coral. The mermaid guards a sealed mountain pass." },
-	{ id = "Swamp", name = "Shrouded Swamp", x = 0.53, y = 0.34, level = 2, image = "", theme = "swamp", seed = 3,
-		description = "Murky water under twisted trees. Strange fish hide in the fog." },
+	{ id = "Swamp", name = "Shrouded Swamp", x = 0.53, y = 0.34, level = 4, image = "", theme = "swamp", seed = 3, travel = "Dest",
+		attribute = "Island3Unlocked", -- Mermaid Island kapı görevi bitince açılır (PracticeService)
+		lockedMessage = "Sink the enemy ship behind the Mermaid Island gate to unlock the Swamp!",
+		description = "A misty swamp archipelago. Ancient temples, cursed wrecks and pirate ships." },
 	{ id = "Frost", name = "Frostbite Fjord", x = 0.71, y = 0.66, level = 3, image = "", theme = "ice", seed = 4,
 		description = "Freezing water between icy cliffs. Only sturdy boats survive." },
 	{ id = "Ashen", name = "Ashen Caldera", x = 0.88, y = 0.34, level = 4, image = "", theme = "volcano", seed = 5,
