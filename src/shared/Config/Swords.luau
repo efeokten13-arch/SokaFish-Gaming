@@ -10,7 +10,11 @@ local Swords = {}
 -- ve SwordService.Owns() içinde oyuncu verisine bağla.
 Swords.GiveAllForTesting = true
 
-Swords.Order = { "RustyCutlass", "SteelCutlass", "CaptainCutlass" }
+Swords.Order = { "RustyCutlass", "SteelCutlass", "CaptainCutlass", "BoneCleaver", "Tidecaller" }
+
+-- Tasarım: docs/swords-and-enchants.md. Her kılıcın teması kendi enchant havuzunu ve parlama rengini belirler
+-- (Config/Enchants.luau). theme = enchant havuzu, themeColor = enchant parlaması / aura rengi,
+-- obtain = nasıl alınır (şimdilik sadece bilgi; dükkân / drop / üretim henüz bağlı değil).
 
 -- 3 vuruşluk kombo: 1 sağdan sola kesme, 2 soldan sağa ters kesme, 3 öne saplama.
 -- Vuruşlar arası en az ComboGap sn; ComboReset sn içinde tıklanmazsa kombo başa döner.
@@ -34,6 +38,9 @@ Swords.Defs = {
 	RustyCutlass = {
 		displayName = "Rusty Cutlass", -- Paslı Pala
 		tier = 1,
+		theme = "Scrap",
+		themeColor = Color3.fromRGB(214, 120, 52),
+		obtain = "starter",
 		damage = 10,
 		cooldown = 0.7,
 		range = 6.5,
@@ -59,6 +66,9 @@ Swords.Defs = {
 	SteelCutlass = {
 		displayName = "Steel Cutlass", -- Çelik Pala
 		tier = 2,
+		theme = "Frost",
+		themeColor = Color3.fromRGB(140, 210, 255),
+		obtain = "shop",
 		damage = 18,
 		cooldown = 0.6,
 		range = 7,
@@ -82,6 +92,9 @@ Swords.Defs = {
 	CaptainCutlass = {
 		displayName = "Captain's Cutlass", -- Kaptan Palası
 		tier = 3,
+		theme = "Powder",
+		themeColor = Color3.fromRGB(255, 110, 40),
+		obtain = "shop",
 		damage = 30,
 		cooldown = 0.55,
 		range = 7.5,
@@ -102,6 +115,64 @@ Swords.Defs = {
 			wrap = Color3.fromRGB(232, 184, 66),
 			gem = Color3.fromRGB(255, 40, 60),
 			trail = Color3.fromRGB(255, 220, 130),
+		},
+	},
+	-- TASLAK: değerler ve görünüş Meshy modeli gelene kadar geçici (kodla çizilen yedek pala).
+	BoneCleaver = {
+		displayName = "Bone Cleaver", -- Kemik Satır
+		tier = 4,
+		theme = "Curse",
+		themeColor = Color3.fromRGB(110, 255, 140),
+		obtain = "bossDrop", -- kaptan korsandan nadir drop
+		damage = 46, -- ağır ve yavaş: tek vuruşu sert
+		cooldown = 0.8,
+		range = 8,
+		knockbackMult = 1.5, -- (henüz SwordService'e bağlı değil)
+		look = {
+			bladeLen = 2.6,
+			baseWidth = 0.62,
+			tipWidth = 0.8,
+			curve = 8,
+			tipLen = 0.5,
+			thick = 0.09,
+			blade = Color3.fromRGB(70, 72, 76),
+			bladeMat = "Metal",
+			reflect = 0,
+			edge = Color3.fromRGB(120, 124, 128),
+			rust = Color3.fromRGB(46, 58, 48),
+			guard = "brass",
+			guardColor = Color3.fromRGB(214, 203, 170), -- kemik
+			grip = Color3.fromRGB(194, 182, 146),
+			wrap = Color3.fromRGB(150, 140, 110),
+			trail = Color3.fromRGB(150, 255, 170),
+		},
+	},
+	Tidecaller = {
+		displayName = "Tidecaller", -- Gelgit Çağıran
+		tier = 5,
+		theme = "Tide",
+		themeColor = Color3.fromRGB(60, 220, 220),
+		obtain = "craft", -- inci + nadir balıkla üretilir
+		damage = 34, -- en hızlı: saniye başı en yüksek hasar
+		cooldown = 0.45,
+		range = 8,
+		look = {
+			bladeLen = 2.9,
+			baseWidth = 0.38,
+			tipWidth = 0.55,
+			curve = 26,
+			tipLen = 0.7,
+			thick = 0.06,
+			blade = Color3.fromRGB(40, 90, 150),
+			bladeMat = "Metal",
+			edge = Color3.fromRGB(130, 230, 240),
+			engraving = Color3.fromRGB(90, 200, 210),
+			guard = "captain",
+			guardColor = Color3.fromRGB(240, 130, 120), -- mercan
+			grip = Color3.fromRGB(40, 110, 90),
+			wrap = Color3.fromRGB(230, 230, 220),
+			gem = Color3.fromRGB(235, 240, 255), -- inci
+			trail = Color3.fromRGB(120, 240, 255),
 		},
 	},
 }
