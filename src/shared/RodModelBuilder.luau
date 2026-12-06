@@ -13,6 +13,78 @@ local Economy = require(Shared:WaitForChild("Config"):WaitForChild("Economy"))
 
 local RodModelBuilder = {}
 
+local TweenService = game:GetService("TweenService")
+
+-- Efsanevi üstü oltalar için efekt (Economy.Rods[id].fx = { color, accent }):
+--   * gövde boyunca 3 noktadan yavaşça yükselen yumuşak sis
+--   * ince, süzülen parlak parçacıklar (accent rengi karışık)
+--   * gövdenin ortasında yavaşça nabız gibi parlayıp sönen ışık
+-- Noktalar Handle -> TipAttachment hattı üzerinde, bu yüzden her boyda doğru yerde.
+local function addFx(model: Model, fx: any)
+	local handle = model.PrimaryPart
+	local tip = model:FindFirstChild("TipAttachment", true) :: Attachment?
+	if not handle or not tip then
+		return
+	end
+	local color: Color3 = fx.color or Color3.fromRGB(150, 70, 255)
+	local accent: Color3 = fx.accent or color
+	local tipPos = tip.WorldPosition
+	local function point(name: string, f: number): Attachment
+		local a = Instance.new("Attachment")
+		a.Name = name
+		a.WorldPosition = handle.Position:Lerp(tipPos, f)
+		a.Parent = handle
+		return a
+	end
+	local len = (tipPos - handle.Position).Magnitude
+	local k = math.clamp(len / 8, 0.6, 1.6) -- boyutlar oltanın boyuyla ölçeklensin
+
+	for i, f in { 0.3, 0.6, 0.9 } do
+		local mist = Instance.new("ParticleEmitter")
+		mist.Name = "Mist"
+		mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		mist.Color = ColorSequence.new(color, color:Lerp(Color3.new(0, 0, 0), 0.35))
+		mist.LightEmission = 0.45
+		mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.72), NumberSequenceKeypoint.new(1, 1) })
+		mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6 * k), NumberSequenceKeypoint.new(1, 1.8 * k) })
+		mist.Lifetime = NumberRange.new(1.6, 2.6)
+		mist.Rate = 5
+		mist.Speed = NumberRange.new(0.3, 0.8)
+		mist.SpreadAngle = Vector2.new(180, 180)
+		mist.Acceleration = Vector3.new(0, 0.6, 0)
+		mist.Drag = 1.5
+		mist.Rotation = NumberRange.new(0, 360)
+		mist.RotSpeed = NumberRange.new(-20, 20)
+		mist.LockedToPart = false
+		mist.Parent = point("FxMist" .. i, f)
+	end
+
+	local sp = Instance.new("ParticleEmitter")
+	sp.Name = "Motes"
+	sp.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sp.Color = ColorSequence.new(accent, color)
+	sp.LightEmission = 1
+	sp.LightInfluence = 0
+	sp.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	sp.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18 * k), NumberSequenceKeypoint.new(1, 0.05 * k) })
+	sp.Lifetime = NumberRange.new(1.2, 2.2)
+	sp.Rate = 7
+	sp.Speed = NumberRange.new(0.4, 1.2)
+	sp.SpreadAngle = Vector2.new(180, 180)
+	sp.Acceleration = Vector3.new(0, 0.9, 0)
+	sp.Drag = 0.8
+	sp.Parent = point("FxMotes", 0.75)
+
+	local glow = Instance.new("PointLight")
+	glow.Name = "PulseLight"
+	glow.Color = color
+	glow.Range = 7 * k
+	glow.Brightness = 0.6
+	glow.Shadows = false
+	glow.Parent = point("FxLight", 0.65)
+	TweenService:Create(glow, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Brightness = 2.2 }):Play()
+end
+
 local function newPart(model: Model, name: string, size: Vector3, color: Color3, reflect: number): Part
 	local p = Instance.new("Part")
 	p.Name = name
@@ -68,6 +140,9 @@ function RodModelBuilder.Build(rodId: string, length: number?): Model
 		if want then
 			model:ScaleTo(model:GetScale() * want / templateLength(t))
 		end
+		if def.fx then
+			addFx(model, def.fx)
+		end
 		return model
 	end
 	local look = def.look
@@ -102,6 +177,9 @@ function RodModelBuilder.Build(rodId: string, length: number?): Model
 	att.Position = Vector3.new(0, 0, -1.25)
 	att.Parent = tip
 
+	if def.fx then
+		addFx(model, def.fx)
+	end
 	return model
 end
 

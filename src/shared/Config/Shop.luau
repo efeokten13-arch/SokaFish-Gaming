@@ -9,7 +9,7 @@ Shop.Merchants = {
 }
 
 -- Çubukların dolu sayılacağı en yüksek değerler (arayüzde çubuk boyu = değer / max)
-Shop.RodMax = { luck = 2.6, length = 7.5 }
+Shop.RodMax = { luck = 2.8, length = 7.5 }
 Shop.BoatMax = { speed = 450, slots = 9, oceans = 3 }
 
 Shop.RodDesc = {
@@ -20,6 +20,7 @@ Shop.RodDesc = {
 	CoralRod = { tag = "Straight from the reef.", text = "A bright coral grip and a glowing reel. Rare fish love it." },
 	WreckRod = { tag = "Pulled from a wreck.", text = "Mossy and heavy, but it finds treasure others miss." },
 	SharkRod = { tag = "The ultimate rod.", text = "Carved from a shark tooth. The best luck money can buy." },
+	AbyssalRod = { tag = "Grown in the abyss.", text = "A living kraken tendril wrapped in violet mist. The deep answers its call." },
 }
 
 Shop.BoatDesc = {

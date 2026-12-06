@@ -10,9 +10,10 @@ local Economy = {
 
 	-- Oltalar (ana adadaki Rod Shop'ta satılır)
 	-- luck = şans çarpanı, length = elde görünen boy (stud), order = dükkân sırası
+	-- fx = { color, accent } verilirse oltada sis + parçacık + nabız ışığı efekti olur (RodModelBuilder)
 	-- 3D model: ReplicatedStorage.Assets.Rods.<id> (place dosyasında). Yoksa look renkleriyle basit olta çizilir.
 	StarterRod = "BranchRod",
-	RodOrder = { "BranchRod", "BambooRod", "ApprenticeRod", "IronRod", "CoralRod", "WreckRod", "SharkRod" },
+	RodOrder = { "BranchRod", "BambooRod", "ApprenticeRod", "IronRod", "CoralRod", "WreckRod", "SharkRod", "AbyssalRod" },
 	RarityColors = {
 		Common = Color3.fromRGB(200, 200, 200),
 		Uncommon = Color3.fromRGB(110, 220, 120),
@@ -49,6 +50,12 @@ local Economy = {
 		SharkRod = {
 			displayName = "Shark Tooth Rod", rarity = "Mythic", price = 40000, luck = 2.5, length = 7, order = 7,
 			look = { shaft = Color3.fromRGB(240, 235, 220), handle = Color3.fromRGB(220, 210, 190), reel = Color3.fromRGB(200, 195, 180) },
+		},
+		AbyssalRod = {
+			displayName = "Abyssal Tendril Rod", rarity = "Mythic", price = 60000, luck = 2.7, length = 7.3, order = 8,
+			look = { shaft = Color3.fromRGB(80, 40, 150), handle = Color3.fromRGB(60, 25, 110), reel = Color3.fromRGB(230, 90, 190) },
+			-- olta efekti (RodModelBuilder): mor sis + süzülen parçacıklar + yavaş nabız gibi atan ışık
+			fx = { color = Color3.fromRGB(150, 70, 255), accent = Color3.fromRGB(255, 110, 210) },
 		},
 	},
 	Baits = {

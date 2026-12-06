@@ -70,6 +70,11 @@ function Builder.RodShop()
 	return require(script.RodShop).Build(cfg())
 end
 
+-- Olta dükkânında sadece vitrinleri yeniden kur (Economy.RodOrder'a yeni olta eklenince)
+function Builder.RodShopDisplays()
+	return require(script.RodShop).RefreshDisplays(cfg())
+end
+
 -- Var olan adalara Spawn (ışınlanma noktası + sahip yazısı) ekle
 function Builder.AddIslandSpawns()
 	require(script.Islands).AddSpawns(cfg())
