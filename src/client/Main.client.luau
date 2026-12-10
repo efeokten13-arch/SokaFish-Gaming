@@ -39,5 +39,6 @@ require(Client.Effects.CoinBurst).Init()
 require(Client.Effects.SailCinematic).Init()
 require(Client.Effects.EnchantScene).Init()
 require(Client.UI.EnchantUI).Init()
+require(Client.Frost.FairyClient).Init() -- 4. ada: Büyük Peri menüsü + dönen kılıç saldırısı
 
 print("[Client] Hazır")

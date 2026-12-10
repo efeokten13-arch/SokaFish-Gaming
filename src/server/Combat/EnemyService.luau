@@ -28,6 +28,7 @@ local LevelService = require(script.Parent.Parent.Progress.LevelService)
 local PathfindingService = game:GetService("PathfindingService")
 
 local EnemyService = {}
+EnemyService.OnKilled = nil :: ((string, { Player }, Model) -> ())?
 
 local GROUP = "Enemies"
 local TICK = 0.2
@@ -128,6 +129,17 @@ local function spawnEnemy(island, zone, slot)
 	model:SetAttribute("EnemyType", zone.cfg.type)
 	model:SetAttribute("Level", def.level)
 	model:SetAttribute("Zone", zone.cfg.name)
+	-- isteğe bağlı renkli parıltı (ör. 4. adanın buz boss'u)
+	if def.highlight then
+		local hl = Instance.new("Highlight")
+		hl.Name = "EnemyTint"
+		hl.FillColor = def.highlight
+		hl.FillTransparency = 0.7
+		hl.OutlineColor = def.highlight
+		hl.OutlineTransparency = 0.4
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Parent = model
+	end
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	hum.MaxHealth = def.maxHealth
 	hum.Health = def.maxHealth
@@ -211,6 +223,10 @@ function EnemyService._onDied(st)
 	st.dead = true
 	enemies[st.model] = nil
 	LevelService.OnEnemyKilled(lootOwners(st), st.model:GetAttribute("EnemyType") or "")
+	-- başka sistemler için (ör. 4. ada zindanı: boss ölünce peri kurtulur, Frost/DungeonService)
+	if EnemyService.OnKilled then
+		task.spawn(EnemyService.OnKilled, st.model:GetAttribute("EnemyType") or "", lootOwners(st), st.model)
+	end
 	local model = st.model
 	model:SetAttribute("Look", nil)
 	if model:GetAttribute("Skinned") then

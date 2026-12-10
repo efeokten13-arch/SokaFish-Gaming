@@ -50,6 +50,11 @@ local function applySpeed()
 	else
 		target = sprinting() and Cfg.SprintSpeed or Cfg.WalkSpeed
 	end
+	-- Büyük Peri'nin "Fairy Wings" yükseltmesi (server/Frost/DungeonService -> attribute SpeedMult)
+	local mult = Players.LocalPlayer:GetAttribute("SpeedMult")
+	if type(mult) == "number" and mult > 0 then
+		target *= mult
+	end
 	if hum.WalkSpeed ~= target then
 		hum.WalkSpeed = target
 	end

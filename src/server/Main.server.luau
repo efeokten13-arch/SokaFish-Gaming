@@ -33,6 +33,7 @@ local services = {
 	require(Server.Fish.SchoolService),
 	require(Server.Map.LeaderboardService),
 	require(Server.Frost.FrostService), -- 4. ada: buz delikleri + Fire in a Jar
+	require(Server.Frost.DungeonService), -- 4. ada: Buz Mağarası zindanı + Büyük Peri yükseltmeleri
 }
 
 for _, s in services do

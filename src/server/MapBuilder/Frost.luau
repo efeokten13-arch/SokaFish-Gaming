@@ -672,6 +672,10 @@ function Frost.Build(stage)
 	if all or stage == "props" or stage == "markers" then
 		Frost.Destinations()
 	end
+	-- Buz Mağarası (giriş adacığı + zindan): arazi baştan kurulunca o da yeniden kurulmalı
+	if all or stage == "cave" then
+		require(script.Parent.FrostCave).Build()
+	end
 	print("[MapBuilder] Frostbite Fjord kuruldu:", stage or "hepsi")
 end
 
