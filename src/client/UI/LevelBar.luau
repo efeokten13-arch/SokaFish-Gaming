@@ -463,12 +463,249 @@ local function tile(parent, it, locked)
 	return f
 end
 
+local SERIF = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold)
+local CHART = Color3.fromRGB(12, 58, 74) -- harita çizgileri (koyu deniz)
+local GOLD_TRIM_A = Color3.fromRGB(240, 205, 120)
+local GOLD_TRIM_B = Color3.fromRGB(150, 104, 40)
+local ROPE_A = Color3.fromRGB(214, 176, 118)
+local ROPE_B = Color3.fromRGB(150, 112, 62)
+
+local function box(parent, pos, size, color, tr, z)
+	local f = Instance.new("Frame")
+	f.Position = pos
+	f.Size = size
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = tr or 0
+	f.BorderSizePixel = 0
+	f.ZIndex = z or 1
+	f.Parent = parent
+	return f
+end
+
+-- içi boş halka (UIStroke). clip = "top"/"bottom" → yarım halka
+local function ring(parent, center, d, color, t, tr, z, clip)
+	local holder = parent
+	local pos = center
+	if clip then
+		holder = box(parent, UDim2.new(center.X.Scale, center.X.Offset - d / 2 - t, center.Y.Scale, center.Y.Offset - (if clip == "top" then d / 2 + t else 0)), UDim2.fromOffset(d + t * 2, d / 2 + t), Color3.new(), 1, z)
+		holder.ClipsDescendants = true
+		pos = UDim2.new(0, d / 2 + t, 0, if clip == "top" then d / 2 + t else 0)
+	end
+	local r = Instance.new("Frame")
+	r.AnchorPoint = Vector2.new(0.5, 0.5)
+	r.Position = pos
+	r.Size = UDim2.fromOffset(d, d)
+	r.BackgroundTransparency = 1
+	r.ZIndex = z or 1
+	corner(r)
+	local s = stroke(r, color, t, tr)
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	r.Parent = holder
+	return r
+end
+
+-- dümen çarkı: kulplar + halka + göbek. pal = { handle, ringA, ringB, hubA, hubB, edge }
+local function wheelIcon(parent, size, z, pal)
+	local w = Instance.new("Frame")
+	w.AnchorPoint = Vector2.new(0.5, 0.5)
+	w.Size = UDim2.fromOffset(size, size)
+	w.BackgroundTransparency = 1
+	w.ZIndex = z
+	w.Parent = parent
+	for i = 0, 7 do
+		local a = math.rad(i * 45)
+		local h = Instance.new("Frame")
+		h.AnchorPoint = Vector2.new(0.5, 0.5)
+		h.Position = UDim2.new(0.5, math.sin(a) * size * 0.42, 0.5, -math.cos(a) * size * 0.42)
+		h.Size = UDim2.fromOffset(size * 0.13, size * 0.24)
+		h.Rotation = i * 45
+		h.BackgroundColor3 = pal.handle
+		h.BorderSizePixel = 0
+		h.ZIndex = z
+		corner(h)
+		stroke(h, pal.edge, 1.5)
+		h.Parent = w
+	end
+	local r = Instance.new("Frame")
+	r.AnchorPoint = Vector2.new(0.5, 0.5)
+	r.Position = UDim2.fromScale(0.5, 0.5)
+	r.Size = UDim2.fromScale(0.74, 0.74)
+	r.BackgroundColor3 = Color3.new(1, 1, 1)
+	r.ZIndex = z + 1
+	corner(r)
+	gradient(r, pal.ringA, pal.ringB, 45)
+	stroke(r, pal.edge, 2)
+	r.Parent = w
+	local hub = Instance.new("Frame")
+	hub.AnchorPoint = Vector2.new(0.5, 0.5)
+	hub.Position = UDim2.fromScale(0.5, 0.5)
+	hub.Size = UDim2.fromScale(0.58, 0.58)
+	hub.BackgroundColor3 = Color3.new(1, 1, 1)
+	hub.ZIndex = z + 2
+	corner(hub)
+	gradient(hub, pal.hubA, pal.hubB, 45)
+	stroke(hub, pal.edge, 1.5)
+	hub.Parent = w
+	return w, hub
+end
+
+-- halat: kenar boyunca eğik örgü
+local function rope(parent, pos, size, vertical, z)
+	local r = box(parent, pos, size, ROPE_B, 0, z)
+	corner(r)
+	gradient(r, ROPE_A, ROPE_B, if vertical then 0 else 90)
+	stroke(r, Color3.fromRGB(90, 62, 30), 1)
+	r.ClipsDescendants = true
+	for k = 0, 40 do
+		local s = box(r, if vertical then UDim2.new(0.5, 0, 0, k * 9) else UDim2.new(0, k * 9, 0.5, 0), UDim2.fromOffset(3, 18), Color3.fromRGB(110, 78, 40), 0.35, z + 1)
+		s.AnchorPoint = Vector2.new(0.5, 0.5)
+		s.Rotation = if vertical then 60 else 30
+	end
+	return r
+end
+
+-- pirinç köşe plakası + perçinler
+local function cornerPlate(parent, ax, ay, z)
+	local p = Instance.new("Frame")
+	p.AnchorPoint = Vector2.new(ax, ay)
+	p.Position = UDim2.new(ax, if ax == 0 then -6 else 6, ay, if ay == 0 then -6 else 6)
+	p.Size = UDim2.fromOffset(54, 54)
+	p.BackgroundTransparency = 1
+	p.ZIndex = z
+	p.Parent = parent
+	local h = box(p, UDim2.new(0, 0, ay, if ay == 0 then 0 else -16), UDim2.new(1, 0, 0, 16), Color3.new(1, 1, 1), 0, z)
+	gradient(h, GOLD_TRIM_A, GOLD_TRIM_B, 90)
+	stroke(h, Color3.fromRGB(90, 58, 18), 1.5)
+	corner(h, UDim.new(0, 4))
+	local v = box(p, UDim2.new(ax, if ax == 0 then 0 else -16, 0, 0), UDim2.new(0, 16, 1, 0), Color3.new(1, 1, 1), 0, z)
+	gradient(v, GOLD_TRIM_A, GOLD_TRIM_B, 0)
+	stroke(v, Color3.fromRGB(90, 58, 18), 1.5)
+	corner(v, UDim.new(0, 4))
+	for _, o in { { 8, 8 }, { 38, 8 }, { 8, 38 } } do
+		local x = if ax == 0 then o[1] else 54 - o[1]
+		local y = if ay == 0 then o[2] else 54 - o[2]
+		local rv = box(p, UDim2.fromOffset(x, y), UDim2.fromOffset(7, 7), Color3.fromRGB(110, 76, 26), 0, z + 1)
+		rv.AnchorPoint = Vector2.new(0.5, 0.5)
+		corner(rv)
+		stroke(rv, Color3.fromRGB(255, 232, 160), 1, 0.3)
+	end
+end
+
+-- deniz haritası arka planı (sabit, kaymaz)
+local function chartBackground(sea)
+	local bg = box(sea, UDim2.new(), UDim2.fromScale(1, 1), Color3.new(), 1, 1)
+	bg.Name = "Chart"
+	bg.ClipsDescendants = true
+	-- ızgara
+	for k = 1, 15 do
+		box(bg, UDim2.fromScale(k / 16, 0), UDim2.new(0, 1, 1, 0), Color3.fromRGB(120, 200, 215), 0.86, 1)
+	end
+	for k = 1, 9 do
+		box(bg, UDim2.fromScale(0, k / 10), UDim2.new(1, 0, 0, 1), Color3.fromRGB(120, 200, 215), 0.86, 1)
+	end
+	-- kara parçaları: üst üste binen yuvarlak lekeler
+	local land = Color3.fromRGB(22, 84, 100)
+	local function blob(parts)
+		for _, b in parts do
+			local f = box(bg, UDim2.fromScale(b[1], b[2]), UDim2.fromScale(b[3], b[4]), land, 0.25, 1)
+			f.AnchorPoint = Vector2.new(0.5, 0.5)
+			corner(f, UDim.new(0.5, 0))
+			stroke(f, Color3.fromRGB(80, 160, 175), 1.5, 0.6)
+		end
+	end
+	blob({ { 0.08, 0.1, 0.28, 0.32 }, { 0.2, 0.05, 0.22, 0.2 }, { 0.03, 0.3, 0.14, 0.3 }, { 0.3, 0.12, 0.12, 0.14 } })
+	blob({ { 0.95, 0.92, 0.3, 0.4 }, { 0.84, 0.98, 0.2, 0.22 }, { 0.99, 0.72, 0.12, 0.24 } })
+	blob({ { 0.2, 0.28, 0.04, 0.05 }, { 0.22, 0.31, 0.03, 0.035 }, { 0.78, 0.66, 0.035, 0.05 } })
+	-- eski rotalar (kesik çizgi)
+	for k = 0, 34 do
+		local t = k / 34
+		local d = box(bg, UDim2.fromScale(0.02 + t * 0.5, 0.42 + math.sin(t * 6) * 0.08), UDim2.fromOffset(9, 2), Color3.fromRGB(160, 220, 230), 0.6, 1)
+		d.Rotation = math.deg(math.atan(math.cos(t * 6) * 0.08 * 6 * 0.6))
+	end
+	for k = 0, 28 do
+		local t = k / 28
+		box(bg, UDim2.fromScale(0.62 + t * 0.36, 0.58 - math.sin(t * 3.1) * 0.12), UDim2.fromOffset(9, 2), Color3.fromRGB(160, 220, 230), 0.6, 1)
+	end
+	-- dalga işaretleri
+	for _, w in { { 0.38, 0.22 }, { 0.6, 0.12 }, { 0.72, 0.36 }, { 0.25, 0.62 }, { 0.5, 0.8 }, { 0.68, 0.9 }, { 0.12, 0.55 } } do
+		local l = label(bg, "~ ~", Enum.Font.GothamBlack, Color3.fromRGB(150, 215, 228))
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.Position = UDim2.fromScale(w[1], w[2])
+		l.Size = UDim2.fromOffset(46, 22)
+		l.TextTransparency = 0.55
+		l.ZIndex = 1
+	end
+	-- pusula gülü (sol alt)
+	local cp = box(bg, UDim2.new(0.1, 0, 0.8, 0), UDim2.fromOffset(150, 150), Color3.new(), 1, 1)
+	cp.AnchorPoint = Vector2.new(0.5, 0.5)
+	local cu = UDim2.fromScale(0.5, 0.5)
+	ring(cp, cu, 104, CHART, 2.5, 0.25, 1)
+	ring(cp, cu, 84, CHART, 1.5, 0.35, 1)
+	ring(cp, cu, 22, CHART, 3, 0.2, 1)
+	for k = 0, 7 do
+		local long = k % 2 == 0
+		local n = box(cp, cu, UDim2.fromOffset(if long then 10 else 6, if long then 132 else 78), CHART, 0.2, 1)
+		n.AnchorPoint = Vector2.new(0.5, 0.5)
+		n.Rotation = k * 45
+		local g = Instance.new("UIGradient")
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0.6) })
+		g.Rotation = 90
+		g.Parent = n
+	end
+	for _, d in { { "N", 0.5, -0.02 }, { "S", 0.5, 1.02 }, { "E", 1.02, 0.5 }, { "W", -0.02, 0.5 } } do
+		local l = label(cp, d[1], Enum.Font.GothamBlack, CHART)
+		l.FontFace = SERIF
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.Position = UDim2.fromScale(d[2], d[3])
+		l.Size = UDim2.fromOffset(20, 20)
+		l.TextTransparency = 0.15
+		l.ZIndex = 1
+	end
+	-- deniz canavarı (sağ üst): 3 kambur + baş
+	local sv = box(bg, UDim2.new(0.86, 0, 0.2, 0), UDim2.fromOffset(170, 80), Color3.new(), 1, 1)
+	sv.AnchorPoint = Vector2.new(0.5, 0.5)
+	for k, hx in { 30, 72, 112 } do
+		local d = 34 - k * 4
+		ring(sv, UDim2.fromOffset(hx, 52), d, CHART, 6, 0.15, 1, "top")
+	end
+	local neck = box(sv, UDim2.fromOffset(136, 18), UDim2.fromOffset(9, 36), CHART, 0.15, 1)
+	neck.Rotation = 12
+	corner(neck)
+	local head = box(sv, UDim2.fromOffset(134, 6), UDim2.fromOffset(30, 16), CHART, 0.15, 1)
+	head.Rotation = -12
+	corner(head)
+	local eye = box(head, UDim2.fromOffset(18, 4), UDim2.fromOffset(4, 4), Color3.fromRGB(170, 230, 240), 0.2, 1)
+	corner(eye)
+	for k = 0, 3 do
+		local fin = box(sv, UDim2.fromOffset(124 + k * 6, 2 - k * 2), UDim2.fromOffset(4, 10), CHART, 0.25, 1)
+		fin.Rotation = -30
+	end
+	local tail = box(sv, UDim2.fromOffset(2, 40), UDim2.fromOffset(16, 6), CHART, 0.15, 1)
+	tail.Rotation = -35
+	corner(tail)
+	for k = 0, 4 do
+		box(sv, UDim2.fromOffset(4 + k * 32, 60), UDim2.fromOffset(18, 2), Color3.fromRGB(150, 215, 228), 0.5, 1)
+	end
+	-- çapa (sağ alt)
+	local an = box(bg, UDim2.new(0.76, 0, 0.78, 0), UDim2.fromOffset(70, 90), Color3.new(), 1, 1)
+	an.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring(an, UDim2.fromOffset(35, 10), 14, CHART, 3, 0.15, 1)
+	box(an, UDim2.fromOffset(32, 17), UDim2.fromOffset(6, 62), CHART, 0.15, 1)
+	box(an, UDim2.fromOffset(18, 28), UDim2.fromOffset(34, 5), CHART, 0.15, 1)
+	ring(an, UDim2.fromOffset(35, 58), 52, CHART, 5, 0.15, 1, "bottom")
+	for _, s in { -1, 1 } do
+		local tip = box(an, UDim2.fromOffset(35 + s * 26 - 4, 52), UDim2.fromOffset(9, 9), CHART, 0.15, 1)
+		tip.Rotation = 45
+	end
+end
+
 local function buildMap()
 	mapGui = Instance.new("ScreenGui")
 	mapGui.Name = "LevelMap"
 	mapGui.ResetOnSpawn = false
 	mapGui.DisplayOrder = 20
 	mapGui.IgnoreGuiInset = true
+	mapGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	mapGui.Enabled = false
 	mapGui.Parent = player:WaitForChild("PlayerGui")
 
@@ -477,7 +714,7 @@ local function buildMap()
 	dim.AutoButtonColor = false
 	dim.Size = UDim2.fromScale(1, 1)
 	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 0.5
+	dim.BackgroundTransparency = 0.45
 	dim.Parent = mapGui
 	dim.MouseButton1Click:Connect(function()
 		mapGui.Enabled = false
@@ -486,84 +723,140 @@ local function buildMap()
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.53)
-	panel.Size = UDim2.fromScale(0.94, 0.9)
+	panel.Position = UDim2.fromScale(0.5, 0.55)
+	panel.Size = UDim2.fromScale(0.9, 0.84)
 	panel.BackgroundColor3 = Color3.new(1, 1, 1)
-	corner(panel, UDim.new(0, 14))
+	corner(panel, UDim.new(0, 10))
 	gradient(panel, WOOD_A, WOOD_B)
 	stroke(panel, WOOD_DARK, 4)
 	local lim = Instance.new("UISizeConstraint")
-	lim.MaxSize = Vector2.new(880, 760)
+	lim.MaxSize = Vector2.new(900, 760)
 	lim.Parent = panel
 	panel.Parent = mapGui
+	-- ahşap damarları
+	for k, yy in { 0.18, 0.37, 0.55, 0.71, 0.88 } do
+		box(panel, UDim2.new(0, 6, yy, 0), UDim2.new(1, -12, 0, 2), WOOD_DARK, 0.75 + (k % 2) * 0.08, 1)
+	end
 
-	local title = label(panel, "Captain's Road", Enum.Font.FredokaOne, GOLD)
-	title.Position = UDim2.fromOffset(16, 10)
-	title.Size = UDim2.new(1, -70, 0, 34)
+	-- başlık tahtası
+	local plank = box(panel, UDim2.fromOffset(12, 10), UDim2.new(1, -24, 0, 70), Color3.new(1, 1, 1), 0, 2)
+	corner(plank, UDim.new(0, 8))
+	gradient(plank, Color3.fromRGB(176, 120, 66), Color3.fromRGB(120, 78, 40), 90)
+	stroke(plank, WOOD_DARK, 2.5)
+	for _, yy in { 0.3, 0.62, 0.85 } do
+		box(plank, UDim2.new(0.02, 0, yy, 0), UDim2.new(0.96, 0, 0, 1), WOOD_DARK, 0.7, 2)
+	end
+	local name = player.DisplayName ~= "" and player.DisplayName or player.Name
+	local title = label(plank, name .. "'s Road", Enum.Font.GothamBold, Color3.fromRGB(255, 226, 140))
+	title.FontFace = SERIF
+	title.Position = UDim2.fromOffset(18, 4)
+	title.Size = UDim2.new(1, -150, 0, 40)
 	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = 3
 	textStroke(title, Color3.fromRGB(60, 30, 6), 2.5)
-	local sub = label(panel, "Level up to unlock new rods, boats and islands", Enum.Font.GothamBold, Color3.fromRGB(255, 236, 200))
-	sub.Position = UDim2.fromOffset(16, 44)
-	sub.Size = UDim2.new(1, -32, 0, 16)
+	local tg = Instance.new("UIGradient")
+	tg.Color = ColorSequence.new(Color3.fromRGB(255, 244, 200), Color3.fromRGB(232, 172, 60))
+	tg.Rotation = 90
+	tg.Parent = title
+	local sub = label(plank, "Level up to unlock new rods, boats and islands", Enum.Font.GothamBold, Color3.fromRGB(255, 240, 212))
+	sub.Position = UDim2.fromOffset(20, 45)
+	sub.Size = UDim2.new(1, -160, 0, 18)
 	sub.TextXAlignment = Enum.TextXAlignment.Left
+	sub.ZIndex = 3
+	textStroke(sub, Color3.fromRGB(60, 30, 6), 1)
+	local deco = wheelIcon(plank, 54, 3, {
+		handle = Color3.fromRGB(205, 160, 90), ringA = Color3.fromRGB(214, 168, 96), ringB = Color3.fromRGB(150, 104, 52),
+		hubA = Color3.fromRGB(240, 205, 120), hubB = Color3.fromRGB(170, 120, 50), edge = Color3.fromRGB(70, 44, 18),
+	})
+	deco.Position = UDim2.new(1, -110, 0.5, 0)
 
+	-- mühür kapat butonu
 	local close = Instance.new("TextButton")
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -10, 0, 10)
-	close.Size = UDim2.fromOffset(40, 40)
-	close.BackgroundColor3 = Color3.fromRGB(200, 60, 50)
-	close.Font = Enum.Font.FredokaOne
-	close.Text = "X"
-	close.TextSize = 24
-	close.TextColor3 = Color3.new(1, 1, 1)
-	corner(close, UDim.new(0, 10))
-	stroke(close, Color3.fromRGB(110, 24, 18), 2)
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = UDim2.new(1, -46, 0, 44)
+	close.Size = UDim2.fromOffset(54, 54)
+	close.BackgroundColor3 = Color3.new(1, 1, 1)
+	close.Text = ""
+	close.ZIndex = 6
+	corner(close)
+	gradient(close, Color3.fromRGB(232, 70, 60), Color3.fromRGB(150, 24, 22), 45)
+	stroke(close, Color3.fromRGB(100, 14, 12), 3)
 	close.Parent = panel
+	for k = 0, 11 do -- mumun dalgalı kenarı
+		local a = math.rad(k * 30)
+		local bump = box(close, UDim2.new(0.5, math.sin(a) * 26, 0.5, -math.cos(a) * 26), UDim2.fromOffset(12, 12), Color3.fromRGB(170, 34, 30), 0, 5)
+		bump.AnchorPoint = Vector2.new(0.5, 0.5)
+		corner(bump)
+	end
+	ring(close, UDim2.fromScale(0.5, 0.5), 38, Color3.fromRGB(255, 150, 140), 2, 0.5, 7)
+	local x = label(close, "X", Enum.Font.FredokaOne, Color3.new(1, 1, 1))
+	x.Size = UDim2.fromScale(0.5, 0.5)
+	x.AnchorPoint = Vector2.new(0.5, 0.5)
+	x.Position = UDim2.fromScale(0.5, 0.5)
+	x.ZIndex = 8
+	textStroke(x, Color3.fromRGB(100, 14, 12), 2)
 	close.MouseButton1Click:Connect(function()
 		mapGui.Enabled = false
 	end)
 
-	-- harita kağıdı: deniz mavisi
+	-- harita kağıdı: deniz
 	local sea = Instance.new("Frame")
-	sea.Position = UDim2.fromOffset(12, 70)
-	sea.Size = UDim2.new(1, -24, 1, -82)
+	sea.Position = UDim2.fromOffset(20, 90)
+	sea.Size = UDim2.new(1, -40, 1, -110)
 	sea.BackgroundColor3 = Color3.new(1, 1, 1)
 	sea.ClipsDescendants = true
-	corner(sea, UDim.new(0, 10))
-	gradient(sea, Color3.fromRGB(28, 120, 150), Color3.fromRGB(14, 60, 88))
-	stroke(sea, WOOD_DARK, 2)
+	sea.ZIndex = 2
+	corner(sea, UDim.new(0, 6))
+	gradient(sea, Color3.fromRGB(34, 126, 148), Color3.fromRGB(16, 64, 90))
+	stroke(sea, GOLD_TRIM_B, 3)
 	sea.Parent = panel
+	chartBackground(sea)
+
+	-- halatlar ve pirinç köşeler
+	rope(panel, UDim2.new(0, -7, 0, 50), UDim2.new(0, 10, 1, -100), true, 4)
+	rope(panel, UDim2.new(1, -3, 0, 50), UDim2.new(0, 10, 1, -100), true, 4)
+	rope(panel, UDim2.new(0, 60, 1, -3), UDim2.new(1, -120, 0, 9), false, 4)
+	for _, c in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } } do
+		cornerPlate(panel, c[1], c[2], 5)
+	end
 
 	mapScroll = Instance.new("ScrollingFrame")
 	mapScroll.Size = UDim2.fromScale(1, 1)
 	mapScroll.BackgroundTransparency = 1
 	mapScroll.BorderSizePixel = 0
-	mapScroll.ScrollBarThickness = 6
+	mapScroll.ScrollBarThickness = 7
 	mapScroll.ScrollBarImageColor3 = GOLD
 	mapScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	mapScroll.ZIndex = 2
 	mapScroll.Parent = sea
 end
 
 local function coin(parent, l, size, state)
-	local c = Instance.new("Frame")
-	c.AnchorPoint = Vector2.new(0.5, 0.5)
-	c.Size = UDim2.fromOffset(size, size)
-	c.BackgroundColor3 = Color3.new(1, 1, 1)
-	c.ZIndex = 3
-	corner(c)
+	local pal
 	if state == "next" then
-		gradient(c, Color3.fromRGB(150, 165, 180), Color3.fromRGB(90, 104, 118), 45)
-		stroke(c, Color3.fromRGB(50, 60, 70), 2)
+		pal = { handle = Color3.fromRGB(150, 165, 180), ringA = Color3.fromRGB(170, 184, 198), ringB = Color3.fromRGB(96, 110, 126),
+			hubA = Color3.fromRGB(70, 84, 102), hubB = Color3.fromRGB(36, 46, 60), edge = Color3.fromRGB(40, 50, 62) }
+	elseif state == "now" then
+		pal = { handle = Color3.fromRGB(240, 196, 100), ringA = Color3.fromRGB(255, 226, 140), ringB = Color3.fromRGB(196, 132, 36),
+			hubA = Color3.fromRGB(30, 70, 110), hubB = Color3.fromRGB(12, 34, 60), edge = Color3.fromRGB(110, 66, 10) }
 	else
-		gradient(c, Color3.fromRGB(255, 232, 150), Color3.fromRGB(214, 146, 30), 45)
-		stroke(c, if state == "now" then Color3.new(1, 1, 1) else Color3.fromRGB(140, 86, 10), if state == "now" then 3 else 2)
+		pal = { handle = Color3.fromRGB(160, 106, 56), ringA = Color3.fromRGB(255, 226, 140), ringB = Color3.fromRGB(200, 136, 34),
+			hubA = Color3.fromRGB(255, 236, 170), hubB = Color3.fromRGB(220, 156, 40), edge = Color3.fromRGB(90, 54, 14) }
 	end
-	local t = label(c, tostring(l), Enum.Font.FredokaOne, if state == "next" then Color3.fromRGB(30, 36, 44) else Color3.fromRGB(70, 38, 0))
-	t.Size = UDim2.new(1, -10, 1, -12)
-	t.Position = UDim2.fromOffset(5, 6)
-	t.ZIndex = 4
-	c.Parent = parent
-	return c
+	local w, hub = wheelIcon(parent, size, 3, pal)
+	if state == "now" then -- parıltı: iç içe yumuşak halkalar
+		for k = 1, 4 do
+			ring(w, UDim2.fromScale(0.5, 0.5), size * (0.95 + k * 0.17), Color3.fromRGB(255, 214, 110), 6, 0.45 + k * 0.12, 2)
+		end
+	end
+	local t = label(hub, tostring(l), Enum.Font.FredokaOne, if state == "next" then Color3.fromRGB(220, 230, 240) elseif state == "now" then Color3.fromRGB(255, 220, 120) else Color3.fromRGB(70, 38, 0))
+	t.Size = UDim2.new(1, -6, 1, -8)
+	t.Position = UDim2.fromOffset(3, 4)
+	t.ZIndex = 6
+	if state ~= "done" then
+		textStroke(t, Color3.fromRGB(10, 20, 34), 1.5)
+	end
+	return w
 end
 
 local rendered = 0
@@ -622,26 +915,42 @@ local function renderMap(level)
 
 		local card = Instance.new("Frame")
 		card.ZIndex = 2
-		card.BackgroundColor3 = Color3.fromRGB(10, 24, 36)
-		card.BackgroundTransparency = if state == "next" then 0.4 else 0.2
+		card.BackgroundColor3 = Color3.fromRGB(16, 38, 60)
+		card.BackgroundTransparency = if state == "next" then 0.25 else 0.06
 		corner(card, UDim.new(0, 12))
-		stroke(card, if state == "now" then GOLD else Color3.fromRGB(8, 16, 24), if state == "now" then 2 else 1.5, if state == "now" then 0 else 0.4)
+		stroke(card, if state == "now" then GOLD elseif state == "done" then Color3.fromRGB(196, 150, 70) else Color3.fromRGB(110, 140, 160), if state == "now" then 3 else 2, if state == "next" then 0.4 else 0)
 		card.AnchorPoint = Vector2.new(if left then 0 else 1, 0.5)
 		card.Size = UDim2.fromOffset(cw, ch)
 		card.Position = UDim2.fromOffset(if left then x + size / 2 + 14 else x - size / 2 - 14, cy)
+		gradient(card, Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 210, 220), 90)
+		if state == "now" then
+			local plq = Instance.new("Frame")
+			plq.AnchorPoint = Vector2.new(0.5, 0.5)
+			plq.Position = UDim2.new(0.5, 0, 0, -6)
+			plq.Size = UDim2.fromOffset(170, 22)
+			plq.BackgroundColor3 = Color3.fromRGB(14, 34, 54)
+			plq.ZIndex = 6
+			corner(plq, UDim.new(0, 6))
+			stroke(plq, GOLD, 2)
+			local pt = label(plq, "LEVEL REWARDS", Enum.Font.GothamBlack, GOLD)
+			pt.Size = UDim2.new(1, -16, 1, -8)
+			pt.Position = UDim2.fromOffset(8, 4)
+			pt.ZIndex = 7
+			plq.Parent = card
+		end
 		local head = label(card, "LEVEL " .. l, Enum.Font.FredokaOne, if state == "next" then Color3.fromRGB(200, 215, 225) else GOLD)
 		head.TextScaled = false
 		head.TextSize = 20
 		head.Size = UDim2.new(0.4, 0, 0, 24)
-		head.Position = UDim2.fromOffset(10, 7)
+		head.Position = UDim2.fromOffset(10, if state == "now" then 11 else 7)
 		head.TextXAlignment = Enum.TextXAlignment.Left
 		head.ZIndex = 3
 		textStroke(head, Color3.fromRGB(30, 16, 0), 1.5)
 		local gl = label(card, gifts(l), Enum.Font.GothamBold, if state == "next" then Color3.fromRGB(175, 200, 210) else Color3.fromRGB(255, 220, 120))
 		gl.TextScaled = false
-		gl.TextSize = 15
+		gl.TextSize = 16
 		gl.Size = UDim2.new(0.6, -12, 0, 24)
-		gl.Position = UDim2.new(0.4, 0, 0, 7)
+		gl.Position = UDim2.new(0.4, 0, 0, if state == "now" then 11 else 7)
 		gl.TextXAlignment = Enum.TextXAlignment.Right
 		gl.ZIndex = 3
 		if #list > 0 then
@@ -685,22 +994,30 @@ local function renderMap(level)
 		table.insert(nodes, { W * 0.5 + math.sin(i * 0.9) * W * 0.3, y + ROW_FOG * 0.45, "next" })
 		y += ROW_FOG + 30
 	end
-	-- noktalı rota
+	-- kesik çizgili rota: geçilen kısım altın, ileri kısım parlak mavi
 	for k = 2, #nodes do
 		local p0, p1 = nodes[k - 1], nodes[k]
 		local dx, dy = p1[1] - p0[1], p1[2] - p0[2]
-		local n = math.floor(math.sqrt(dx * dx + dy * dy) / 13)
+		local len = math.sqrt(dx * dx + dy * dy)
+		local n = math.floor(len / 20)
+		local ahead = p1[3] == "next"
+		local col = if ahead then Color3.fromRGB(130, 230, 255) else Color3.fromRGB(255, 222, 120)
+		local rot = math.deg(math.atan2(dy, dx))
 		for j = 1, n - 1 do
 			local t = j / n
 			local d = Instance.new("Frame")
 			d.AnchorPoint = Vector2.new(0.5, 0.5)
 			d.Position = UDim2.fromOffset(p0[1] + dx * t, p0[2] + dy * t)
-			d.Size = UDim2.fromOffset(7, 7)
-			d.BackgroundColor3 = if p1[3] == "next" then Color3.fromRGB(190, 205, 215) else Color3.fromRGB(255, 226, 140)
-			d.BackgroundTransparency = if p1[3] == "next" then 0.45 else 0.05
+			d.Size = UDim2.fromOffset(12, 5)
+			d.Rotation = rot
+			d.BackgroundColor3 = col
+			d.BackgroundTransparency = if ahead then 0.2 else 0.05
 			d.BorderSizePixel = 0
 			d.ZIndex = 1
 			corner(d)
+			if ahead then
+				stroke(d, Color3.fromRGB(130, 230, 255), 2, 0.75)
+			end
 			d.Parent = mapScroll
 		end
 	end
