@@ -5,6 +5,7 @@
 --   EnchantVisual.Emblem(parent, style, color, level, zIndex) -> temaya özel animasyonlu amblem (Frame)
 --   EnchantVisual.BuildItem(kind, itemId)         -> eşyanın 3D modeli (ortalanmış, çapraz duruşta)
 --   EnchantVisual.ItemViewport(parent, model, zIndex) -> modeli gösteren ViewportFrame
+--     Not: ViewportFrame ilk çizimde birkaç saniye gecikebilir; hızlı kayan makarada kullanılmaz, sadece durağan yerlerde.
 -- Kullananlar: UI/EnchantUI (masa önizlemesi, makara kutuları, sonuç kartı)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,44 +26,49 @@ local STEEL = Color3.fromRGB(235, 240, 255)
 local ROD = Color3.fromRGB(80, 200, 255)
 local WHITE = Color3.new(1, 1, 1)
 
--- Tema katmanları: { doku, büyüklük, saydamlık, hareket, hız }
+-- Tema katmanları: { doku, büyüklük, saydamlık, hareket, hız, renk karışımı? }
 --   spin = döner · pulse = nefes alır · jitter = kıvılcım gibi sıçrar · flicker = alev gibi titrer
 --   rise = yukarı süzülür · wave = dalga gibi sallanır
+--   renk karışımı: katman rengi tema renginin bu renge doğru yarı yarıya karışımı (yoksa tema rengi)
+-- 1. katman her temada büyük parıltı halesi (koyu zeminde canlı görünsün diye). Seviye 1-3'te ilk 2 katman, 4+ hepsi.
+local YELLOW = Color3.fromRGB(255, 225, 90)
 local STYLES = {
 	Steel = { -- Sharpness (her kılıçta 1. seviye): çelik parıltısı
-		{ SPARKLE, 1.0, 0.55, "spin", 0.6 },
-		{ SPARKLE, 0.6, 0.35, "pulse", 3 },
-		{ SPARKLE, 0.4, 0.4, "spin", -1.4 },
+		{ SPARKLE, 1.5, 0.35, "spin", 0.3 },
+		{ SPARKLE, 0.8, 0.15, "pulse", 3, WHITE },
+		{ SPARKLE, 0.5, 0.3, "spin", -1.4, WHITE },
 	},
 	Scrap = { -- Rusty Cutlass: turuncu kıvılcımlar
-		{ SPARKLE, 0.9, 0.5, "jitter", 14 },
-		{ SPARKLE, 0.55, 0.3, "jitter", 18 },
-		{ SMOKE, 1.1, 0.8, "pulse", 1.5 },
+		{ SPARKLE, 1.5, 0.3, "pulse", 2 },
+		{ SPARKLE, 0.8, 0.1, "jitter", 14, YELLOW },
+		{ SPARKLE, 0.5, 0.15, "jitter", 18, YELLOW },
 	},
 	Frost = { -- Steel Cutlass: buz parıltısı
-		{ SPARKLE, 1.1, 0.45, "spin", 0.4 },
-		{ SPARKLE, 0.8, 0.35, "spin", -0.7 },
-		{ SMOKE, 1.2, 0.75, "pulse", 1 },
+		{ SPARKLE, 1.5, 0.3, "spin", 0.25 },
+		{ SPARKLE, 0.9, 0.15, "spin", -0.6, WHITE },
+		{ SMOKE, 1.2, 0.6, "pulse", 1, WHITE },
 	},
-	Powder = { -- Captain's Cutlass: alev
-		{ FIRE, 1.0, 0.3, "flicker", 9 },
-		{ FIRE, 0.75, 0.2, "flicker", 13 },
-		{ SPARKLE, 0.5, 0.4, "rise", 1.6 },
+	Powder = { -- Captain's Cutlass: alev. Ateş dokusu arayüzde sönük kalıyor (3D'de ışık ekleyerek parlıyor);
+		-- bu yüzden parıltı halesi + titreyen 🔥 (testte en temiz görünen)
+		{ SPARKLE, 1.6, 0.15, "pulse", 2.5, YELLOW },
+		{ "text:🔥", 0.62, 0, "flame", 7 },
+		{ SPARKLE, 0.4, 0.2, "rise", 1.6, YELLOW },
+		{ SPARKLE, 0.3, 0.3, "rise", 2.1, YELLOW },
 	},
 	Curse = { -- Bone Cleaver: hayalet dumanı
-		{ SMOKE, 1.15, 0.45, "spin", 0.3 },
-		{ SMOKE, 0.85, 0.35, "spin", -0.5 },
-		{ SPARKLE, 0.5, 0.5, "pulse", 2 },
+		{ SPARKLE, 1.5, 0.3, "pulse", 1.5 },
+		{ SMOKE, 1.1, 0.25, "spin", 0.3 },
+		{ SMOKE, 0.8, 0.2, "spin", -0.5, WHITE },
 	},
 	Tide = { -- Tidecaller: dalga
-		{ SMOKE, 1.1, 0.5, "wave", 1.4 },
-		{ SPARKLE, 0.8, 0.35, "spin", 0.9 },
-		{ SPARKLE, 0.45, 0.45, "rise", 1.2 },
+		{ SPARKLE, 1.5, 0.3, "spin", 0.4 },
+		{ SMOKE, 1.0, 0.3, "wave", 1.4 },
+		{ SPARKLE, 0.45, 0.25, "rise", 1.2, WHITE },
 	},
 	Rod = { -- oltalar: su kabarcıkları
-		{ SPARKLE, 0.9, 0.4, "rise", 1.2 },
-		{ SMOKE, 1.1, 0.7, "wave", 1 },
-		{ SPARKLE, 0.5, 0.4, "pulse", 2.5 },
+		{ SPARKLE, 1.4, 0.3, "pulse", 2 },
+		{ SPARKLE, 0.8, 0.15, "rise", 1.2, WHITE },
+		{ SMOKE, 1.0, 0.5, "wave", 1 },
 	},
 }
 
@@ -115,6 +121,9 @@ local function update()
 				local k = (t * sp * 0.35 + ph) % 1
 				img.Position = UDim2.fromScale(0.5 + 0.1 * math.sin(ph * 7 + t * 2), 0.8 - 0.6 * k)
 				img.ImageTransparency = math.clamp(base + 0.6 * k, 0, 1)
+			elseif L.kind == "flame" then -- yazı katmanı (🔥): sallanır ve nefes alır
+				img.Rotation = 4 * math.sin(t * sp * 0.85 + ph)
+				img.Size = UDim2.fromScale(s * (1 + 0.05 * math.sin(t * sp * 1.3 + ph)), s * (1 + 0.08 * math.sin(t * sp + ph)))
 			elseif L.kind == "wave" then
 				img.Position = UDim2.fromScale(0.5 + 0.08 * math.sin(t * sp + ph), 0.5)
 				img.Rotation = 12 * math.sin(t * sp * 0.8 + ph)
@@ -143,11 +152,21 @@ function EnchantVisual.Emblem(parent: Instance, style: string, color: Color3, le
 		local L = spec[i]
 		local s = L[2] * (0.85 + 0.3 * k)
 		local base = math.clamp(L[3] + (1 - k) * 0.25, 0, 0.95)
-		local img = Instance.new("ImageLabel")
-		img.BackgroundTransparency = 1
-		img.Image = L[1]
-		img.ImageColor3 = if i == 2 then color:Lerp(WHITE, 0.35) else color
-		img.ImageTransparency = base
+		local img
+		if string.sub(L[1], 1, 5) == "text:" then
+			-- yazı / emoji katmanı (örn. 🔥)
+			img = Instance.new("TextLabel")
+			img.BackgroundTransparency = 1
+			img.Text = string.sub(L[1], 6)
+			img.TextScaled = true
+			img.TextTransparency = base
+		else
+			img = Instance.new("ImageLabel")
+			img.BackgroundTransparency = 1
+			img.Image = L[1]
+			img.ImageColor3 = if L[6] then color:Lerp(L[6], 0.5) else color
+			img.ImageTransparency = base
+		end
 		img.AnchorPoint = Vector2.new(0.5, 0.5)
 		img.Position = UDim2.fromScale(0.5, 0.5)
 		img.Size = UDim2.fromScale(s, s)
@@ -198,7 +217,7 @@ function EnchantVisual.ItemViewport(parent: Instance, model: Model?, zIndex: num
 	vp.CurrentCamera = cam
 	if model then
 		local _, size = model:GetBoundingBox()
-		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, size.Magnitude * 0.95), Vector3.zero)
+		cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, size.Magnitude * 1.2), Vector3.zero) -- kutudan taşmasın
 		model.Parent = vp
 	end
 	vp.Parent = parent

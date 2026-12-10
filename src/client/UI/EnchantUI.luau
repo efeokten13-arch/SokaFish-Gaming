@@ -345,7 +345,7 @@ local function cineStart(stationLuck: number)
 	local hud = new("Frame", {
 		-- alttaki dümen çubuğunun (Hotbar) üstünde kalsın
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.72, 0),
+		Position = UDim2.new(0.5, 0, 0.79, 0),
 		Size = UDim2.fromOffset(330, 104),
 		BackgroundTransparency = 1,
 		ZIndex = 31,
@@ -458,8 +458,8 @@ local function roller(result, odds: { number }, done: () -> ())
 		return 1
 	end
 
-	-- 3D eşya bir kez kurulur, kutulara kopyalanır
-	local template = EnchantVisual.BuildItem(result.kind, result.itemId)
+	-- Kutularda 3D eşya yok: ViewportFrame ilk çizimde gecikiyor, hızlı kayan makarada boş görünüyordu.
+	-- Eşyanın 3D hali sonuç kartında. Burada temaya özel animasyonlu amblem + enchant adı.
 	local N = 28 -- sonuç kutusu
 	local tiles = {}
 	for k = 1, N + 4 do
@@ -478,7 +478,6 @@ local function roller(result, odds: { number }, done: () -> ())
 		local stage = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 96), ZIndex = 37 }, tile)
 		local style, color = EnchantVisual.Style(result.kind, result.itemId, lv)
 		EnchantVisual.Emblem(stage, style, color, lv, 37)
-		EnchantVisual.ItemViewport(stage, template and template:Clone(), 38)
 		label(tile, def and def.displayName or t.name, 15, TEXT, Enum.Font.FredokaOne, {
 			Size = UDim2.new(1, -8, 0, 22),
 			Position = UDim2.fromOffset(4, 100),
@@ -488,9 +487,6 @@ local function roller(result, odds: { number }, done: () -> ())
 		})
 		label(tile, t.name, 12, t.color, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 124), ZIndex = 39 })
 		tiles[k] = tile
-	end
-	if template then
-		template:Destroy()
 	end
 	-- ortadaki işaret: ince çizgi + üst ve alt ok
 	new("Frame", {
