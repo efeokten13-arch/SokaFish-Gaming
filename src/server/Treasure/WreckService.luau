@@ -9,6 +9,8 @@ local Workspace = game:GetService("Workspace")
 
 local Items = require(ReplicatedStorage.Shared.Config:WaitForChild("Items"))
 local DataService = require(script.Parent.Parent.Data.DataService)
+local LevelService = require(script.Parent.Parent.Progress.LevelService)
+local Levels = require(game:GetService("ReplicatedStorage").Shared.Config.Levels)
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
 local Loot = require(script.Parent.Loot)
 
@@ -111,6 +113,7 @@ local function onSalvage(player: Player, pile: Model)
 	mine[pile] = now
 	local rewards, top = Loot.Roll("wreck")
 	Loot.Grant(player, rewards)
+	LevelService.AddXP(player, Levels.WreckXP, "Salvage")
 	finish(player, nil)
 	pending[player] = pile
 	Remotes.Event("LootReveal"):FireClient(player, "wreck", pile, rewards, top)

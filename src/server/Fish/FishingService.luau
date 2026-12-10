@@ -26,6 +26,8 @@ local FishingVisuals = require(Server.Fish.FishingVisuals)
 local FishingWater = require(Shared:WaitForChild("FishingWater"))
 local Loot = require(Server.Treasure.Loot)
 local AltarService = require(Server.Map.AltarService)
+local LevelService = require(Server.Progress.LevelService)
+local Enchants = require(Config:WaitForChild("Enchants"))
 
 local FishingService = {}
 
@@ -117,6 +119,9 @@ local function landFish(player: Player, s: Session)
 		DataService.Notify(player, "🦪 Lucky! +" .. pearls .. " pearl" .. (if pearls > 1 then "s" else "") .. " from the fish", Color3.fromRGB(205, 150, 255))
 	end
 	AltarService.OnCaught(player, s.fishId)
+	if def then
+		LevelService.OnFish(player, def.rarity, caught[s.fishId] == 1)
+	end
 	DataService.Push(player)
 	GuideService.Event(player, "catch")
 end
@@ -180,6 +185,12 @@ local function onCast(player: Player, spot: any)
 	local spotType = spot:GetAttribute("SpotType") or "Near"
 	local ocean = spot:GetAttribute("Ocean") or "Warm"
 	local luck = FishService.GetLuck(data.rod, data.bait, spotType) * (if hotspot then Cfg.HotspotLuck else 1)
+	-- oltadaki enchant: Luck (fishLuck) şansı çarpar
+	local rodEnch = (data :: any).enchants and (data :: any).enchants["Rod:" .. data.rod]
+	local enchDef = rodEnch and Enchants.RodPool[rodEnch.level]
+	if enchDef and enchDef.effect == "fishLuck" then
+		luck *= enchDef.mult or 1
+	end
 	-- yağmur bulutunun altı: nadir balık şansı artar
 	if StormService.IsUnderStorm(spot.Position) then
 		luck *= StormsCfg.Luck

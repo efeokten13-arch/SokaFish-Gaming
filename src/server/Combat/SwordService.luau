@@ -15,6 +15,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local Swords = require(Shared:WaitForChild("Config"):WaitForChild("Swords"))
 local SwordModelBuilder = require(Shared:WaitForChild("SwordModelBuilder"))
 local CombatState = require(Shared:WaitForChild("CombatState"))
+local EnchantGlow = require(Shared:WaitForChild("EnchantGlow"))
+local DataService = require(script.Parent.Parent.Data.DataService)
 
 local SwordService = {}
 
@@ -84,6 +86,10 @@ local function attachSword(player: Player, id: string)
 	weld.C1 = CFrame.new()
 	weld.Parent = handle
 	sword.Parent = char
+	-- enchant'lıysa nadirlik renginde parlasın
+	local data = DataService.Get(player)
+	local ench = data and data.enchants and data.enchants["Sword:" .. id]
+	EnchantGlow.Apply(sword, ench and ench.level)
 end
 
 -- sahip olunan en iyi kılıç (saldırı butonuna kılıçsız basınca)

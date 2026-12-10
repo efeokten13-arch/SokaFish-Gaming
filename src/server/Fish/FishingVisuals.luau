@@ -13,6 +13,8 @@ local Cfg = require(Shared:WaitForChild("Config"):WaitForChild("Fishing"))
 local RodModelBuilder = require(Shared:WaitForChild("RodModelBuilder"))
 local FishModelBuilder = require(Shared:WaitForChild("FishModelBuilder"))
 local Audio = require(Shared:WaitForChild("Config"):WaitForChild("Audio"))
+local EnchantGlow = require(Shared:WaitForChild("EnchantGlow"))
+local DataService = require(script.Parent.Parent.Data.DataService)
 
 -- Server'da çalınan 3B ses: yakındaki herkes duyar. Audio'da numara boşsa sessiz.
 local function sound3D(parent: Instance?, name: string)
@@ -239,7 +241,12 @@ function FishingVisuals.Equip(player: Player, rodId: string)
 	weld.Part1 = handle
 	weld.C0 = hand.CFrame:Inverse() * desired
 	weld.Parent = handle
+	rod:SetAttribute("RodId", rodId)
 	rod.Parent = char
+	-- enchant'lıysa nadirlik renginde parlasın
+	local data = DataService.Get(player)
+	local ench = data and data.enchants and data.enchants["Rod:" .. rodId]
+	EnchantGlow.Apply(rod, ench and ench.level)
 
 	st.rod, st.rodId, st.weld, st.baseC0 = rod, rodId, weld, weld.C0
 

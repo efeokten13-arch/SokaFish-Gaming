@@ -4,12 +4,16 @@
 -- yeşil parlayan gözlü kafatası, üç köşeli şapka, yırtık kırmızı yelek, şort, tek bot, paslı pala.
 -- Veri kütüphane modelinden okunup buraya yazıldı (her parça: bağlı olduğu uzva göre konum).
 --
--- Daha iyi bir model gelirse: ReplicatedStorage.Assets.Enemies.SkeletonPirate_L1 koy, onu klonlar.
+-- ReplicatedStorage.Assets.Enemies.SkeletonPirate_L1 varsa (şu an: kemikli Cursed Corsair) onu klonlar;
+-- yoksa aşağıdaki parça iskelet çizilir. Şablonda "SwordId" attribute'u varsa o kılıç sağ ele verilir
+-- (HumanoidRootPart.SwordGrip Motor6D; eli client/Combat/SkinnedRig takip eder).
 --
 -- Kullanım (server):
 --   local skel = SkeletonModelBuilder.Build()   -- Model (unanchored), PrimaryPart = HumanoidRootPart
 --   skel:PivotTo(cf); skel.Parent = workspace
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SwordModelBuilder = require(script.Parent:WaitForChild("SwordModelBuilder"))
 
 local SkeletonModelBuilder = {}
 
@@ -162,10 +166,10 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
-local function override(): Model?
+local function override(name: string): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local enemies = assets and assets:FindFirstChild("Enemies")
-	local m = enemies and enemies:FindFirstChild("SkeletonPirate_L1")
+	local m = enemies and enemies:FindFirstChild(name)
 	if m and m:IsA("Model") then
 		local c = m:Clone()
 		for _, p in c:GetDescendants() do
@@ -173,13 +177,32 @@ local function override(): Model?
 				p.Anchored = false
 			end
 		end
+		local root = c.PrimaryPart
+		-- sağ el: SwordId; iki kılıçlılarda sol el: SwordId2
+		for i, side in { "", "2" } do
+			local swordId = c:GetAttribute("SwordId" .. side)
+			if swordId and root then
+				local sword = SwordModelBuilder.Build(swordId)
+				sword.Name = "Cutlass" .. side -- saldırı uyarısı (kırmızı parlama) bu adı arar
+				sword:ScaleTo(c:GetAttribute("SwordScale") or 1)
+				local grip = Instance.new("Motor6D")
+				grip.Name = "SwordGrip" .. side
+				grip.C0 = c:GetAttribute("SwordRest" .. side) or CFrame.new(if i == 1 then 1.5 else -1.5, -1, 0)
+				grip.Part0 = root
+				grip.Part1 = sword.PrimaryPart
+				sword:PivotTo(root.CFrame * grip.C0)
+				grip.Parent = root
+				sword.Parent = c
+			end
+		end
 		return c
 	end
 	return nil
 end
 
-function SkeletonModelBuilder.Build(): Model
-	local ov = override()
+-- template: Assets.Enemies içindeki şablonun adı (yoksa parça iskelet döner)
+function SkeletonModelBuilder.Build(template: string?): Model
+	local ov = override(template or "SkeletonPirate_L1")
 	if ov then
 		return ov
 	end

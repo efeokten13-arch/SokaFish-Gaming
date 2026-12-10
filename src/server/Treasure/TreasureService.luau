@@ -12,6 +12,8 @@ local Players = game:GetService("Players")
 local Cfg = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Treasure"))
 local Items = require(ReplicatedStorage.Shared.Config:WaitForChild("Items"))
 local DataService = require(script.Parent.Parent.Data.DataService)
+local LevelService = require(script.Parent.Parent.Progress.LevelService)
+local Levels = require(game:GetService("ReplicatedStorage").Shared.Config.Levels)
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes"))
 local Loot = require(script.Parent.Loot)
 
@@ -93,6 +95,7 @@ local function onOpen(player: Player, model: Model)
 		top = Loot.QuestNecklace(player, rewards, top)
 	end
 	Loot.Grant(player, rewards)
+	LevelService.AddXP(player, Levels.TreasureChestXP, "Chest")
 	finish(player, nil) -- önceki açılış yarım kaldıysa onu bitir
 	local entry = { model = model, color = (Items.TierColors :: any)[top], done = false }
 	pending[player] = entry

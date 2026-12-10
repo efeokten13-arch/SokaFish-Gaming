@@ -16,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SeaMap = require(Shared.Config:WaitForChild("SeaMap"))
 local Audio = require(Shared.Config:WaitForChild("Audio"))
+local Swamp = require(Shared.Config:WaitForChild("Swamp"))
 local FishingWater = require(Shared:WaitForChild("FishingWater"))
 
 local S = SeaMap.Sail
@@ -382,6 +383,11 @@ local function play(boatId: string?, islandName: string?)
 		conn:Disconnect()
 	end
 	scene:Destroy()
+	-- 3. adaya varınca kamera karakterin baktığı yöne (patika, iskele, açık deniz) dönsün
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root and Swamp.Contains(root.Position) then
+		cam.CFrame = CFrame.lookAt((root.CFrame * CFrame.new(0, 5, 13)).Position, (root.CFrame * CFrame.new(0, 2, -10)).Position)
+	end
 	cam.CameraType = Enum.CameraType.Custom
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if hum then

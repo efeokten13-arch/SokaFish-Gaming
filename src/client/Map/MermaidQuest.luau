@@ -34,6 +34,8 @@ local ROWS = {
 }
 
 local gui, card, title, rowLabels, body = nil, nil, nil, {}, nil
+-- Ege (Aralık 2026): sağdaki görev kartı kapalı. Görev arayüzü yeniden tasarlanınca true yap.
+local SHOW_CARD = false
 local collapsed = false
 local last = nil -- önceki veri (değişimleri yakalamak için)
 local pointedMarina = false
@@ -230,7 +232,7 @@ end
 
 local function refreshCard(data)
 	local active = data.mermaidQuest == 1
-	gui.Enabled = active and not player:GetAttribute("InCutscene")
+	gui.Enabled = SHOW_CARD and active and not player:GetAttribute("InCutscene")
 	if not active then
 		return
 	end
@@ -449,7 +451,7 @@ function MermaidQuest.Init()
 	Remotes.Event("DataUpdated").OnClientEvent:Connect(apply)
 	player:GetAttributeChangedSignal("InCutscene"):Connect(function()
 		if last then
-			gui.Enabled = last.mermaidQuest == 1 and not player:GetAttribute("InCutscene")
+			gui.Enabled = SHOW_CARD and last.mermaidQuest == 1 and not player:GetAttribute("InCutscene")
 		end
 	end)
 	-- kabuk konumları ve dokunma noktaları server'da sonradan kurulur / streaming ile gelip gider: gelince tekrar ayarla

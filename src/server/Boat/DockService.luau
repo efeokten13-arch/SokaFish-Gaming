@@ -65,9 +65,22 @@ end
 
 local function findJetties(): { Jetty }
 	local list = {}
+	local roots: { Instance } = {}
 	for _, name in ROOTS do
 		local root = Workspace:FindFirstChild(name)
-		for _, d in root and root:GetDescendants() or {} do
+		if root then
+			table.insert(roots, root)
+		end
+	end
+	-- 3. ada limanı: kalaslar tek tek parça olduğu için sadece Harbor.Jetties'teki görünmez güverteler taranır
+	local swamp = Workspace:FindFirstChild("Swamp")
+	local harbor = swamp and swamp:FindFirstChild("Harbor")
+	local jetties = harbor and harbor:FindFirstChild("Jetties")
+	if jetties then
+		table.insert(roots, jetties)
+	end
+	for _, root in roots do
+		for _, d in root:GetDescendants() do
 			if d:IsA("BasePart") then
 				local j = asJetty(d)
 				if j then

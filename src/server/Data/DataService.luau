@@ -24,6 +24,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local Economy = require(Config:WaitForChild("Economy"))
 local Boats = require(Config:WaitForChild("Boats"))
+local Levels = require(Config:WaitForChild("Levels"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local store = DataStoreService:GetDataStore("PlayerData_v1")
@@ -55,6 +56,9 @@ export type PlayerData = {
 	necklaceTries: number?, -- görev sürerken kolyesiz açılan sandık sayısı
 	island3Unlocked: boolean?,
 	goldenBlessing: boolean?, -- tapınakta Epic balık feda edildi: sonraki tutulan balık Golden Fish (Map/AltarService) -- atış görevi bitti, 3. ada açıldı (3. ada henüz yapılmadı)
+	enchants: { [string]: { id: string, level: number } }?, -- "Sword:RustyCutlass" / "Rod:BranchRod" -> enchant (Shop/EnchantService)
+	level: number?, -- oyuncu level'ı (Progress/LevelService, Config/Levels)
+	xp: number?, -- bu level içindeki XP
 	starterGrant: boolean?, -- eski kayıtlara bir kez başlangıç parası vermek için
 	lastOnline: number,
 }
@@ -73,6 +77,8 @@ local function defaultData(): PlayerData
 		ownedBoats = {},
 		ownedRods = {}, -- ilk olta Rod Shop'tan bedava alınır (rehber adımı 1)
 		caught = {},
+		level = 1,
+		xp = 0,
 		guide = 0,
 		tutorial = 0,
 		lastOnline = os.time(),
@@ -118,6 +124,10 @@ function DataService.Payload(player: Player): any
 		ownedRods = table.clone(data.ownedRods),
 		rod = data.rod,
 		bait = data.bait,
+		enchants = table.clone(data.enchants or {}),
+		level = data.level or 1,
+		xp = data.xp or 0,
+		xpNeed = Levels.NeedFor(data.level or 1),
 	}
 end
 
@@ -192,6 +202,21 @@ local function load(player: Player)
 		table.insert(valid, 1, Economy.StarterRod)
 	end
 	data.ownedRods = valid
+	-- level sistemi gelmeden önceki kayıtlar: sahip olunan tekne / olta / ada kadar level verilir (açtıkları kilitlenmesin)
+	if type(result) == "table" and result.level == nil then
+		local lv = 1
+		for _, id in data.ownedRods do
+			lv = math.max(lv, (Economy.Rods :: any)[id].level or 1)
+		end
+		for _, id in data.ownedBoats or {} do
+			local b = (Boats :: any)[id]
+			lv = math.max(lv, if b then b.level or 1 else 1)
+		end
+		if data.island3Unlocked then
+			lv = math.max(lv, 15)
+		end
+		data.level, data.xp = lv, 0
+	end
 	if not table.find(valid, data.rod) then
 		data.rod = Economy.StarterRod
 	end

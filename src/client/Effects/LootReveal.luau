@@ -118,12 +118,13 @@ local function makeFx(center: Vector3, color: Color3, big: boolean)
 end
 
 -- power 0..1: huzme boyu / parlaklık; spin: dönüş açısı
-local function updateBeams(fx, power, spin)
+local function updateBeams(fx, power, spin, scale)
+	scale = scale or 1
 	for _, b in fx.beams do
-		local len = 1 + power * 11
+		local len = (1 + power * 11) * scale
 		local a = b.a + spin
 		local dir = CFrame.Angles(0, a, 0) * CFrame.Angles(b.tilt - math.pi / 2, 0, 0)
-		b.part.Size = Vector3.new(b.w + power * 0.5, len, b.w + power * 0.5)
+		b.part.Size = Vector3.new((b.w + power * 0.5) * scale, len, (b.w + power * 0.5) * scale)
 		b.part.CFrame = CFrame.new(fx.center) * dir * CFrame.new(0, len / 2 + 0.6, 0)
 		b.part.Transparency = 1 - math.clamp(power, 0, 1) * 0.65
 	end
@@ -394,6 +395,16 @@ local function makeTapHint(g)
 		alive = false
 	end
 end
+
+-- Boss sandığı açılışı da kullanır (Effects/BossChestReveal)
+LootReveal.Kit = {
+	play = play,
+	makeFx = makeFx,
+	updateBeams = updateBeams,
+	makeGui = makeGui,
+	lockCharacter = lockCharacter,
+	makeTapHint = makeTapHint,
+}
 
 local function run(kind: string, model: Instance, rewards, top: string)
 	local center = centerOf(model)

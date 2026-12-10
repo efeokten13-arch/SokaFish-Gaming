@@ -94,4 +94,76 @@ function Enchants.PoolFor(theme: string): { any }?
 	return (Enchants.Pools :: any)[theme]
 end
 
+-- ============================================================
+-- ENCHANT İSTASYONU (Ada 3, Workspace.Swamp.EnchantScene)
+-- Akış: kürsüde E -> arayüz (Kılıç / Olta sekmesi, eşya, tier) -> Enchant
+--       -> demirci örse 3 kez vurur. Her vuruş şanslı ya da ıska; ilk ıskada zincir biter.
+--       -> şans = tier şansı × vuruş çarpanı -> seviye çekilir (Tiers[n].oneIn, luckPow)
+-- Etkiler (hasar, olta şansı vs.) henüz bağlı değil: şimdilik çekiliş, kayıt ve görünüm.
+-- ============================================================
+
+-- Masa kademeleri: daha pahalı = daha yüksek taban şans
+Enchants.Stations = {
+	-- level = bu masayı kullanmak için gereken oyuncu level'ı (Config/Levels)
+	{ name = "Tier I - Apprentice", cost = 1, luck = 1, level = 16 },
+	{ name = "Tier II - Voyager", cost = 3, luck = 3, level = 20 },
+	{ name = "Tier III - Master", cost = 5, luck = 10, level = 25 },
+}
+
+-- Çekiç vuruşları: chances[i] = önceki vuruşlar şanslıyken i. vuruşun şanslı gelme olasılığı.
+-- 3'ü birden ≈ 1/96. mult[k] = k şanslı vuruşta şans çarpanı.
+-- minLevelAt3 = 3 şanslı vuruşta en az bu seviye (3 = Rare, 1 in 100) garanti.
+Enchants.Hammer = {
+	chances = { 1 / 3, 1 / 4, 1 / 8 },
+	mult = { [0] = 1, 5, 10, 50 },
+	minLevelAt3 = 3,
+}
+
+-- Olta havuzu (7 seviye). Etkiler henüz bağlı değil; şimdilik sadece parlama.
+Enchants.RodPool = {
+	{ id = "Lure", displayName = "Lure", effect = "biteSpeed", mult = 1.15 },
+	{ id = "Luck", displayName = "Luck", effect = "fishLuck", mult = 1.1 },
+	{ id = "Strength", displayName = "Strength", effect = "reelEase", mult = 1.2 },
+	{ id = "Shiny", displayName = "Shiny", effect = "shinyChance", mult = 1.5 },
+	{ id = "DoubleCatch", displayName = "Double Catch", effect = "doubleCatch", chance = 0.1 },
+	{ id = "PearlFinder", displayName = "Pearl Finder", effect = "pearlDrop", chance = 0.05 },
+	{ id = "KrakensCall", displayName = "Kraken's Call", effect = "krakenBite", chance = 0.02 },
+}
+
+-- "Sword" | "Rod" + eşya id -> o eşyanın havuzu
+function Enchants.PoolForItem(kind: string, itemId: string, swordsCfg: any): { any }?
+	if kind == "Rod" then
+		return Enchants.RodPool
+	end
+	local def = swordsCfg and swordsCfg.Defs[itemId]
+	return def and Enchants.PoolFor(def.theme) or nil
+end
+
+-- Seviye olasılıkları (0..1). luck = toplam şans çarpanı. minLevel altı sıfırlanır.
+function Enchants.LevelOdds(luck: number, minLevel: number?): { number }
+	local w, sum = {}, 0
+	for i, t in Enchants.Tiers do
+		local v = if i < (minLevel or 1) then 0 else (1 / t.oneIn) * (luck ^ t.luckPow)
+		w[i] = v
+		sum += v
+	end
+	for i = 1, #w do
+		w[i] /= sum
+	end
+	return w
+end
+
+-- Seviye çek (rng: Random)
+function Enchants.RollLevel(rng: Random, luck: number, minLevel: number?): number
+	local odds = Enchants.LevelOdds(luck, minLevel)
+	local r = rng:NextNumber()
+	for i, p in odds do
+		r -= p
+		if r <= 0 then
+			return i
+		end
+	end
+	return #odds
+end
+
 return Enchants

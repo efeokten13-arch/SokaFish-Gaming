@@ -3,13 +3,14 @@
 -- Kurulanlar: arazi (deniz, adalar, Lanetli Koy kayalıkları, orman sınırı), Workspace.Swamp (yapılar, ağaçlar, efektler,
 -- işaretler), Workspace.SeaMapDestinations.Swamp / Swamp_Boat.
 -- Studio command bar:  require(game.ServerScriptService.Server.MapBuilder).Swamp(stage)
---   stage = nil (hepsi) | "terrain" | "props" | "harbor" | "cove" | "jade" | "ruin" | "outer" | "forest" | "markers"
+--   stage = nil (hepsi) | "terrain" | "harborterrain" (sadece başlangıç koyunun arazisi) | "props" | "harbor" | "cove" | "jade" | "ruin" | "outer" | "forest" | "markers"
 -- Sandıklar HENÜZ konmadı: yerleri Workspace.Swamp.Markers içinde ChestSpot parçaları (görünmez).
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local Terrain = Workspace.Terrain
 local Util = require(script.Parent.Util)
+local SwampHarbor = require(script.Parent.SwampHarbor)
 
 local Swamp = {}
 
@@ -545,12 +546,8 @@ end
 function Swamp.Land()
 	Swamp._islets = nil
 	local rng = Random.new(505)
-	-- 1) Liman: güney kıyısına bağlı yarım ay
-	local H = C.Harbor
-	land({ { H.x, H.z, H.r }, { H.x - 110, H.z + 120, 130 }, { H.x + 110, H.z + 120, 130 }, { H.x, H.z + 200, 190 } }, LEAFY, { height = 5, slope = 1.2 })
-	patches(H.x, H.z, H.r, { MUD, GROUND, MUD, GRASS }, 50, 5, rng, 6, 16)
-	-- meydandan iskeleye toprak yol
-	Terrain:FillBlock(CFrame.new(O.X + H.x, 3.8, O.Z + H.z - H.r * 0.55), Vector3.new(14, 2.6, H.r * 0.9), MUD)
+	-- 1) Başlangıç koyu: MapBuilder/SwampHarbor
+	SwampHarbor.Terrain(Swamp.Helpers())
 	task.wait()
 
 	-- 2) Yeşim Tapınağı adası (kuzeybatıda, uzun ve yeşil): ortada düz tapınak düzlüğü, batıda kaya sırtı,
@@ -1101,253 +1098,17 @@ end
 -- =====================================================================================
 -- 1) LİMAN
 -- =====================================================================================
+-- SwampHarbor modülünün kullandığı ortak yardımcılar
+function Swamp.Helpers()
+	return {
+		C = C, O = O, W = W, gy = gy, borderTop = borderTop, seaStack = seaStack,
+		mangrove = mangrove, bush = bush, glowPlant = glowPlant, fireflies = fireflies,
+		shack = shack, chimneySmoke = chimneySmoke, stringLights = stringLights, rowboat = rowboat,
+	}
+end
+
 function Swamp.Harbor(root)
-	local f = Util.fresh("Model", "Harbor", root)
-	local rng = Random.new(1001)
-	local H = C.Harbor
-	local deckY = 7.5 -- iskele üstü (kara ~8-10 yüksekliğinde)
-	local shoreZ = H.z - H.r + 6 -- iskelelerin karaya bağlandığı çizgi (su hattı)
-
-	-- kıyı boyunca uzun iskele (U şeklinin tabanı)
-	dock(f, W(-150, 0, shoreZ), W(150, 0, shoreZ), 14, deckY, false, rng)
-	-- orta iskele + T başı
-	dock(f, W(0, 0, shoreZ - 7), W(0, 0, H.pierTip), 12, deckY, false, rng)
-	dock(f, W(-34, 0, H.pierTip + 6), W(34, 0, H.pierTip + 6), 12, deckY, false, rng)
-	-- yan iskeleler (dışa doğru açılı)
-	local leftEnd, rightEnd = W(-185, 0, shoreZ - 110), W(185, 0, shoreZ - 110)
-	dock(f, W(-140, 0, shoreZ - 6), leftEnd, 11, deckY, false, rng)
-	dock(f, W(140, 0, shoreZ - 6), rightEnd, 11, deckY, false, rng)
-	task.wait()
-
-	-- fenerler: iskeleler boyunca
-	local posts = {}
-	for x = -140, 140, 35 do
-		table.insert(posts, lanternPost(f, W(x, deckY, shoreZ - 6.4), math.pi, 9))
-	end
-	for z = shoreZ - 30, H.pierTip + 10, -30 do
-		lanternPost(f, W(-5.6, deckY, z), -math.pi / 2, 8)
-		lanternPost(f, W(5.6, deckY, z - 15), math.pi / 2, 8)
-	end
-	for _, sx in { -1, 1 } do
-		lanternPost(f, W(sx * 34, deckY, H.pierTip + 1), 0, 9)
-		local tip = sx < 0 and leftEnd or rightEnd
-		lanternPost(f, Vector3.new(tip.X, deckY, tip.Z), 0, 9)
-	end
-	-- iskele fenerleri arasında ip ampuller
-	for i = 1, #posts - 1 do
-		local a = posts[i]:FindFirstChild("Post")
-		local b = posts[i + 1]:FindFirstChild("Post")
-		if a and b then
-			stringLights(f, a.Position + Vector3.new(0, a.Size.X / 2 - 0.5, 0), b.Position + Vector3.new(0, b.Size.X / 2 - 0.5, 0), 6)
-		end
-	end
-	task.wait()
-
-	-- bağlı kayıklar ve bir küçük gemi
-	rowboat(f, W(-14, 0.6, shoreZ - 50), 0, rng)
-	rowboat(f, W(14, 0.6, shoreZ - 82), 0.05, rng)
-	rowboat(f, W(-110, 0.6, shoreZ - 40), 0.5, rng)
-	rowboat(f, W(108, 0.6, shoreZ - 46), -0.5, rng)
-	hull(f, CFrame.new(W(222, 1.2, shoreZ - 90)) * CFrame.Angles(0, math.rad(-35), 0), {
-		name = "MooredSloop", L = 46, W = 13, H = 7, mast = 30, sail = Color3.fromRGB(196, 184, 156), flag = Color3.fromRGB(30, 28, 30), lantern = true, seed = 4,
-	})
-	-- yük: fıçılar, sandıklar, halat
-	for k = 1, 10 do
-		local x = rng:NextNumber(-140, 140)
-		local p = W(x, deckY + 0.25, shoreZ + rng:NextNumber(-4, 3))
-		if rng:NextNumber() < 0.5 then
-			Util.cyl(f, "Barrel", 3.2, 2.6, CFrame.new(p + Vector3.new(0, 1.6, 0)) * CFrame.Angles(0, 0, math.pi / 2), DARK, Enum.Material.Wood)
-		else
-			Util.part(f, "Crate", Vector3.new(3, 3, 3), CFrame.new(p + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1), 0), PLANK, Enum.Material.WoodPlanks)
-		end
-	end
-
-	-- meydan: ahşap zemin + kamp ateşi
-	local plazaC = Vector3.new(O.X + H.spawn[1], gy(H.spawn[1], H.spawn[2]) + 0.1, O.Z + H.spawn[2])
-	Util.part(f, "Plaza", Vector3.new(64, 1, 54), CFrame.new(plazaC), PLANK, Enum.Material.WoodPlanks)
-	local fireP = plazaC + Vector3.new(0, 0.6, 12)
-	for k = 1, 8 do
-		local a = k / 8 * 6.28
-		Util.ball(f, "FireStone", Vector3.new(2.2, 1.4, 2.2), CFrame.new(fireP + Vector3.new(math.cos(a) * 3.2, 0.3, math.sin(a) * 3.2)), Color3.fromRGB(90, 88, 84), Enum.Material.Slate)
-	end
-	local coals = Util.part(f, "Campfire", Vector3.new(3, 1, 3), CFrame.new(fireP + Vector3.new(0, 0.4, 0)), FIRE, Enum.Material.Neon)
-	local fire = Instance.new("Fire")
-	fire.Size = 7
-	fire.Heat = 9
-	fire.Parent = coals
-	Util.light(coals, 2.2, 36, FIRELIGHT)
-	chimneySmoke(coals, 3, Color3.fromRGB(70, 70, 70))
-	for _, a in { 0.4, 2.2, 4.2 } do
-		Util.cyl(f, "LogSeat", 7, 1.8, CFrame.new(fireP + Vector3.new(math.cos(a) * 8, 0.6, math.sin(a) * 8)) * CFrame.Angles(0, -a + math.pi / 2, 0), BARK2, Enum.Material.Wood)
-	end
-	for _, c in { { -30, -24 }, { 30, -24 }, { -30, 24 }, { 30, 24 } } do
-		torch(f, plazaC + Vector3.new(c[1], 0.5, c[2]))
-	end
-
-	-- 3 dükkân (şimdilik sadece görüntü; işlevleri 2. aşamada)
-	-- Demirci (sol)
-	local forgeCF = CFrame.new(W(-88, gy(-88, shoreZ + 58) - 0.3, shoreZ + 58)) * CFrame.Angles(0, math.rad(25), 0)
-	local forge = shack(f, forgeCF, 26, 18, 10, { name = "Forge", wall = Color3.fromRGB(96, 92, 88), roof = Color3.fromRGB(60, 56, 54), open = true })
-	local chimney = Util.part(forge, "Chimney", Vector3.new(5, 26, 5), forgeCF * CFrame.new(-8, 13, 5), Color3.fromRGB(100, 96, 92), Enum.Material.Cobblestone)
-	chimneySmoke(Util.zone(forge, "SmokeTop", Vector3.new(3, 1, 3), forgeCF * CFrame.new(-8, 26.5, 5)), 6, Color3.fromRGB(60, 58, 56))
-	local hearth = Util.part(forge, "Hearth", Vector3.new(7, 3, 5), forgeCF * CFrame.new(-6, 2.3, 4), Color3.fromRGB(80, 76, 72), Enum.Material.Cobblestone)
-	local coal = Util.part(forge, "Coals", Vector3.new(5, 0.6, 3.4), forgeCF * CFrame.new(-6, 3.9, 4), Color3.fromRGB(255, 110, 40), Enum.Material.Neon)
-	Util.light(coal, 2.5, 26, Color3.fromRGB(255, 120, 50))
-	local _ = hearth
-	-- örs (dışarıda, kütük üstünde)
-	local anvilP = (forgeCF * CFrame.new(4, 0, -14)).Position
-	Util.cyl(forge, "Stump", 3, 3.4, CFrame.new(anvilP + Vector3.new(0, 1.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), BARK2, Enum.Material.Wood)
-	Util.part(forge, "Anvil", Vector3.new(4.2, 1.6, 1.8), CFrame.new(anvilP + Vector3.new(0, 3.8, 0)), IRON, Enum.Material.Metal)
-	Util.part(forge, "AnvilFoot", Vector3.new(2, 1.2, 1.4), CFrame.new(anvilP + Vector3.new(0, 2.6, 0)), IRON, Enum.Material.Metal)
-	Util.wedge(forge, "AnvilHorn", Vector3.new(1.2, 1.2, 2), CFrame.new(anvilP + Vector3.new(3.1, 4.1, 0)) * CFrame.Angles(0, -math.pi / 2, 0), IRON, Enum.Material.Metal)
-	Util.cyl(forge, "QuenchBarrel", 3, 3, CFrame.new(anvilP + Vector3.new(-5, 1.5, 1)) * CFrame.Angles(0, 0, math.pi / 2), DARK, Enum.Material.Wood)
-	sign(forge, (forgeCF * CFrame.new(0, 13.2, -9.6)).Position, math.rad(25) + math.pi, "FORGE", 11)
-	torch(f, (forgeCF * CFrame.new(-14, 0, -12)).Position)
-
-	-- Gemi Ustası (sağ): büyük açık atölye + vinç
-	local swCF = CFrame.new(W(92, gy(92, shoreZ + 56) - 0.3, shoreZ + 56)) * CFrame.Angles(0, math.rad(-22), 0)
-	local sw = shack(f, swCF, 34, 24, 12, { name = "Shipwright", wall = Color3.fromRGB(122, 88, 58), roof = Color3.fromRGB(78, 60, 46), open = true })
-	for k = 1, 4 do
-		Util.part(sw, "Lumber", Vector3.new(1.4, 1, 16), swCF * CFrame.new(20, 0.9 + k * 1.05, -4 + (k % 2) * 0.4), PLANK:Lerp(BARK2, k * 0.1), Enum.Material.Wood)
-	end
-	-- yapım aşamasında bir gövde iskeleti
-	for k = -2, 2 do
-		Util.part(sw, "Rib", Vector3.new(9, 0.8, 0.8), swCF * CFrame.new(0, 4, k * 3) * CFrame.Angles(0, 0, 0), BARK2, Enum.Material.Wood)
-	end
-	Util.part(sw, "Keel", Vector3.new(1, 1, 16), swCF * CFrame.new(0, 1.6, 0), BARK2, Enum.Material.Wood)
-	sign(sw, (swCF * CFrame.new(0, 15.4, -12.6)).Position, math.rad(-22) + math.pi, "SHIPWRIGHT", 15)
-	-- vinç (sağ iskelenin başında)
-	local craneBase = W(158, deckY, shoreZ - 30)
-	Util.pole(sw, "CraneMast", craneBase.X, craneBase.Z, deckY, deckY + 28, 1.6, DARK, Enum.Material.Wood)
-	local boomEnd = craneBase + Vector3.new(-14, 30, -10)
-	Util.rod(sw, "CraneBoom", craneBase + Vector3.new(0, 14, 0), boomEnd, 1.1, DARK, Enum.Material.Wood)
-	Util.rod(sw, "CraneStay", craneBase + Vector3.new(0, 28, 0), boomEnd, 0.3, Color3.fromRGB(160, 140, 100), Enum.Material.Fabric)
-	local hang = boomEnd - Vector3.new(0, 14, 0)
-	Util.rod(sw, "CraneRope", boomEnd, hang, 0.25, Color3.fromRGB(160, 140, 100), Enum.Material.Fabric)
-	Util.part(sw, "CraneCrate", Vector3.new(4, 3.4, 4), CFrame.new(hang - Vector3.new(0, 1.7, 0)), PLANK, Enum.Material.WoodPlanks)
-	torch(f, (swCF * CFrame.new(18, 0, -14)).Position)
-
-	-- Olta Dükkânı (renkli): meydanın batısında
-	local rsCF = CFrame.new(W(-58, gy(-58, shoreZ + 112) - 0.3, shoreZ + 112)) * CFrame.Angles(0, math.rad(40), 0)
-	local rs = shack(f, rsCF, 16, 12, 9, { name = "RodShop", wall = Color3.fromRGB(70, 128, 132), roof = Color3.fromRGB(170, 60, 48), roofMat = Enum.Material.WoodPlanks })
-	-- çizgili tente
-	local cols = { Color3.fromRGB(230, 70, 60), Color3.fromRGB(250, 210, 80), Color3.fromRGB(60, 170, 170) }
-	for k = 0, 5 do
-		Util.part(rs, "Awning", Vector3.new(16 / 6, 0.3, 6), rsCF * CFrame.new(-8 + 16 / 12 + k * 16 / 6, 8.4, -8.4) * CFrame.Angles(math.rad(-22), 0, 0), cols[k % 3 + 1], Enum.Material.Fabric)
-	end
-	-- olta rafı
-	local rodCols = { Color3.fromRGB(230, 80, 70), Color3.fromRGB(80, 170, 240), Color3.fromRGB(250, 200, 70), Color3.fromRGB(120, 220, 110), Color3.fromRGB(200, 120, 240) }
-	Util.part(rs, "RackBar", Vector3.new(12, 0.5, 0.5), rsCF * CFrame.new(0, 6.5, -7.4), DARK, Enum.Material.Wood)
-	for k, col in rodCols do
-		Util.part(rs, "Rod", Vector3.new(0.35, 9, 0.35), rsCF * CFrame.new(-5 + (k - 1) * 2.5, 4.4, -7.8) * CFrame.Angles(0, 0, math.rad(6)), col, Enum.Material.SmoothPlastic)
-	end
-	-- ağ
-	local net = Util.part(rs, "Net", Vector3.new(0.2, 6, 8), rsCF * CFrame.new(8.6, 5, 0), Color3.fromRGB(200, 190, 160), Enum.Material.Fabric)
-	net.Transparency = 0.35
-	sign(rs, (rsCF * CFrame.new(0, 11.8, -6.8)).Position, math.rad(40) + math.pi, "ROD SHOP", 12)
-	lanternPost(f, (rsCF * CFrame.new(-10, 0, -10)).Position, 0, 9)
-
-	-- kazıklı kulübeler
-	shack(f, CFrame.new(W(52, gy(52, shoreZ + 118) - 0.3, shoreZ + 118)) * CFrame.Angles(0, math.rad(-150), 0), 14, 12, 8, { name = "Hut", stilts = true })
-	shack(f, CFrame.new(W(-112, gy(-112, shoreZ + 100) - 0.3, shoreZ + 100)) * CFrame.Angles(0, math.rad(150), 0), 14, 12, 8, { name = "Hut", stilts = true })
-	shack(f, CFrame.new(W(118, gy(118, shoreZ + 108) - 0.3, shoreZ + 108)) * CFrame.Angles(0, math.rad(-120), 0), 12, 10, 7, { name = "Hut", stilts = true })
-	task.wait()
-
-	-- kalabalık: ek kulübeler, gözcü kulesi, çitler, yük yığınları, fenerler
-	shack(f, CFrame.new(W(-22, gy(-22, shoreZ + 162) - 0.3, shoreZ + 162)) * CFrame.Angles(0, math.rad(175), 0), 20, 14, 9, { name = "Tavern", wall = Color3.fromRGB(104, 74, 50), roof = Color3.fromRGB(96, 52, 40), roofMat = Enum.Material.WoodPlanks })
-	shack(f, CFrame.new(W(-80, gy(-80, shoreZ + 150) - 0.3, shoreZ + 150)) * CFrame.Angles(0, math.rad(160), 0), 12, 10, 7, { name = "Hut" })
-	shack(f, CFrame.new(W(88, gy(88, shoreZ + 160) - 0.3, shoreZ + 160)) * CFrame.Angles(0, math.rad(-165), 0), 12, 10, 7, { name = "Hut" })
-	-- gözcü kulesi (meydanın solunda, iskeleye bakar)
-	local tw = Instance.new("Model")
-	tw.Name = "Watchtower"
-	local tb = W(-48, gy(-48, shoreZ + 28) - 0.3, shoreZ + 28)
-	for _, c in { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } } do
-		Util.pole(tw, "Leg", tb.X + c[1], tb.Z + c[2], tb.Y, tb.Y + 26, 1.2, DARK, Enum.Material.Wood)
-	end
-	Util.part(tw, "Platform", Vector3.new(11, 0.8, 11), CFrame.new(tb + Vector3.new(0, 26, 0)), PLANK, Enum.Material.WoodPlanks)
-	for _, c in { { 0, -5.2, 11, 0.5 }, { 0, 5.2, 11, 0.5 }, { -5.2, 0, 0.5, 11 }, { 5.2, 0, 0.5, 11 } } do
-		Util.part(tw, "Rail", Vector3.new(c[3], 2.4, c[4]), CFrame.new(tb + Vector3.new(c[1], 27.6, c[2])), DARK, Enum.Material.Wood)
-	end
-	Util.part(tw, "Roof", Vector3.new(13, 0.8, 13), CFrame.new(tb + Vector3.new(0, 33, 0)) * CFrame.Angles(0, math.rad(45), 0), Color3.fromRGB(78, 60, 46), Enum.Material.WoodPlanks)
-	for _, c in { { -4, -4 }, { 4, 4 } } do
-		Util.pole(tw, "RoofPost", tb.X + c[1], tb.Z + c[2], tb.Y + 26, tb.Y + 33, 0.6, DARK, Enum.Material.Wood)
-	end
-	local tl = Util.part(tw, "Lantern", Vector3.new(1.4, 1.8, 1.4), CFrame.new(tb + Vector3.new(0, 31, 0)), FIRE, Enum.Material.Neon)
-	Util.light(tl, 2, 40, FIRELIGHT)
-	local flag = Util.part(tw, "Flag", Vector3.new(0.2, 3, 5), CFrame.new(tb + Vector3.new(0, 37, 2.5)), Color3.fromRGB(30, 28, 30), Enum.Material.Fabric)
-	flag.CanCollide = false
-	Util.pole(tw, "FlagPole", tb.X, tb.Z, tb.Y + 33, tb.Y + 39, 0.3, DARK, Enum.Material.Wood)
-	tw.Parent = f
-	-- çitler (yolun iki yanı)
-	for _, sx in { -1, 1 } do
-		for k = 0, 4 do
-			local z0 = shoreZ + 12 + k * 9
-			local p0 = W(sx * 9, gy(sx * 9, z0) , z0)
-			Util.pole(f, "FencePost", p0.X, p0.Z, p0.Y - 0.5, p0.Y + 3, 0.5, DARK, Enum.Material.Wood)
-			if k < 4 then
-				local p1 = W(sx * 9, p0.Y, z0 + 9)
-				Util.beam(f, "FenceRail", p0 + Vector3.new(0, 2.2, 0), p1 + Vector3.new(0, 2.2, 0), 0.3, 0.4, PLANK_OLD, Enum.Material.Wood)
-			end
-		end
-	end
-	-- yük yığınları dükkânların yanında
-	for _, c in { { -60, 40 }, { 60, 36 }, { 30, 70 }, { -30, 100 }, { 120, 70 }, { -118, 60 } } do
-		local base = gp(c[1], shoreZ + c[2])
-		for k = 1, rng:NextInteger(3, 6) do
-			local o = Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
-			if rng:NextNumber() < 0.5 then
-				Util.cyl(f, "Barrel", 3.2, 2.6, CFrame.new(base + o + Vector3.new(0, 1.6, 0)) * CFrame.Angles(0, 0, math.pi / 2), DARK, Enum.Material.Wood)
-			else
-				Util.part(f, "Crate", Vector3.new(3, 3, 3), CFrame.new(base + o + Vector3.new(0, 1.5 + (k > 3 and 3 or 0), 0)) * CFrame.Angles(0, rng:NextNumber(0, 1), 0), PLANK, Enum.Material.WoodPlanks)
-			end
-		end
-	end
-	-- meydan çevresine ve patikaya fenerler
-	for _, c in { { -40, 20 }, { 40, 20 }, { -40, 110 }, { 40, 110 }, { 0, 135 }, { -95, 120 }, { 100, 125 } } do
-		lanternPost(f, gp(c[1], shoreZ + c[2]), rng:NextNumber(0, 6.28), 9)
-	end
-
-	-- liman çevresine mangrov ve palmiye (arka ve yanlar)
-	local plants = Instance.new("Folder")
-	plants.Name = "Plants"
-	plants.Parent = f
-	for k = 1, 80 do
-		local a = rng:NextNumber(math.rad(-15), math.rad(195))
-		local r = rng:NextNumber(H.r * 0.72, H.r * 1.25)
-		local x, z = H.x + math.cos(a) * r, H.z + 60 + math.sin(a) * r * 0.9
-		if math.abs(x) > 130 or z > shoreZ + 150 then
-			local g = gy(x, z)
-			if g > -4 then
-				if rng:NextNumber() < 0.65 then
-					mangrove(plants, W(x, math.max(g, -1), z), rng:NextNumber(0.9, 1.35), rng)
-				else
-					swampPalm(plants, W(x, g, z), rng)
-				end
-			end
-		end
-		if k % 8 == 0 then
-			task.wait()
-		end
-	end
-	-- iki yandaki palmiyeler (görseldeki gibi limanı çerçeveler)
-	for _, c in { { -140, 985 }, { -158, 1030 }, { 142, 985 }, { 160, 1035 }, { -132, 1075 }, { 136, 1080 } } do
-		local g = gy(c[1], c[2])
-		if g > -4 then
-			mangrove(plants, W(c[1], math.max(g, -1), c[2]), 1.4, rng)
-		end
-	end
-	for k = 1, 30 do
-		local x, z = rng:NextNumber(-130, 130), rng:NextNumber(shoreZ + 30, shoreZ + 150)
-		local g = gy(x, z)
-		if g > 3 and math.abs(x) > 50 then
-			bush(plants, W(x, g, z), 1, rng)
-		end
-		if k % 4 == 0 then
-			glowPlant(plants, W(x, g, z), rng, false)
-		end
-	end
-	fireflies(f, W(0, 14, shoreZ + 80), Vector3.new(300, 18, 160), 10)
-	return f
+	return SwampHarbor.Props(Swamp.Helpers(), root)
 end
 
 -- =====================================================================================
@@ -1748,16 +1509,18 @@ function Swamp.Jade(root, markers)
 	-- yan kemerler
 	archway(f, top * CFrame.new(-22, 0, -6) * CFrame.Angles(0, math.pi / 2, 0), 7, 10, JADE_DARK, rng)
 	archway(f, top * CFrame.new(22, 0, 8) * CFrame.Angles(0, math.pi / 2, 0), 7, 9, JADE_DARK, rng)
+	-- sütunlar orta basamağa oturur (üst kat onlara kadar uzanmıyor; kaideler basamağın kenarını aşmaz)
+	local mid = base * CFrame.new(0, 4.8, 0)
 	-- sütun sırası (önde)
 	for k, x in { -24, -12, 12, 24 } do
-		pillar(f, (top * CFrame.new(x, 0, -21)).Position, 16, 3, JADE, rng, k == 2 or k == 4)
+		pillar(f, (mid * CFrame.new(x, 0, -20.6)).Position, 16, 3, JADE, rng, k == 2 or k == 4)
 	end
 	for k, z in { -8, 6, 18 } do
-		pillar(f, (top * CFrame.new(-28, 0, z)).Position, 15, 2.8, JADE, rng, k == 2)
-		pillar(f, (top * CFrame.new(28, 0, z)).Position, 15, 2.8, JADE, rng, k ~= 2)
+		pillar(f, (mid * CFrame.new(-25.7, 0, z)).Position, 15, 2.8, JADE, rng, k == 2)
+		pillar(f, (mid * CFrame.new(25.7, 0, z)).Position, 15, 2.8, JADE, rng, k ~= 2)
 	end
-	-- devrilmiş sütun
-	Util.cyl(f, "FallenColumn", 14, 3, top * CFrame.new(18, 1.6, -28) * CFrame.Angles(0, math.rad(30), 0), JADE, Enum.Material.Cobblestone)
+	-- devrilmiş sütun: basamakların önünde, yerde
+	Util.cyl(f, "FallenColumn", 14, 3, base * CFrame.new(18, 1.5, -33) * CFrame.Angles(0, math.rad(30), 0), JADE, Enum.Material.Cobblestone)
 	-- kırık idol: parlayan gözlü yeşim baş
 	local head = stoneBlock(f, "IdolHead", Vector3.new(8, 9, 7), top * CFrame.new(0, 4.5, 9), JADE_DARK, true, rng)
 	for _, sx in { -1, 1 } do
@@ -1770,6 +1533,14 @@ function Swamp.Jade(root, markers)
 	brazier(f, (top * CFrame.new(7, 0, -16)).Position, Color3.fromRGB(110, 255, 140))
 	rubble(f, (top * CFrame.new(-16, 0, -16)).Position, JADE, rng, 6)
 	rubble(f, (top * CFrame.new(18, 0, 18)).Position, JADE_DARK, rng, 7)
+	-- üst katın kenarından taşan molozlar altındaki basamağa iner
+	for _, p in f:GetChildren() do
+		if p.Name == "Rubble" then
+			local l = base:PointToObjectSpace(p.Position)
+			local down = if math.abs(l.X) > 28 or math.abs(l.Z) > 23 then 4.8 elseif math.abs(l.X) > 24 or math.abs(l.Z) > 19 then 2.4 else 0
+			p.CFrame -= Vector3.new(0, down, 0)
+		end
+	end
 	rubble(f, (base * CFrame.new(30, 0, -30)).Position, JADE, rng, 5)
 	f = f0
 	local TS = J.templeScale or 2
@@ -1909,7 +1680,7 @@ function Swamp.Ruin(root, markers)
 	local R = C.Ruin
 	local tx, tz = R.x + 15, R.z - 10
 	local g = gy(tx, tz)
-	local base = CFrame.new(W(tx, g - 0.6, tz)) * CFrame.Angles(0, math.rad(-90), 0) -- kapı batıya (koya) bakar
+	local base = CFrame.new(W(tx, g - 0.6, tz)) * CFrame.Angles(0, math.rad(90), 0) -- kapı (-Z) batıya, iskeleye bakar
 	-- kale ayrı modelde kurulur, sonra adaya göre büyütülür
 	local fortModel = Instance.new("Model")
 	fortModel.Name = "Fortress"
@@ -2225,8 +1996,8 @@ function Swamp.Destinations()
 			old:Destroy()
 		end
 	end
-	local sp = Util.zone(folder, "Swamp", Vector3.new(6, 1, 6), CFrame.new(W(H.spawn[1], gy(H.spawn[1], H.spawn[2]) + 1, H.spawn[2])) * CFrame.Angles(0, math.pi, 0))
-	local _ = sp
+	-- yön: -Z (kuzey) = taş patika, ana iskele ve açık deniz
+	Util.zone(folder, "Swamp", Vector3.new(6, 1, 6), CFrame.new(W(H.spawn[1], gy(H.spawn[1], H.spawn[2]) + 1, H.spawn[2])))
 	Util.zone(folder, "Swamp_Boat", Vector3.new(6, 1, 6), CFrame.new(W(H.boat[1], 1, H.boat[2])) * CFrame.Angles(0, 0, 0))
 end
 
@@ -2252,6 +2023,10 @@ function Swamp.Build(stage)
 		Swamp.Border()
 		Swamp.Land()
 		Swamp.CoveTerrain()
+	end
+	if stage == "harborterrain" then
+		SwampHarbor.Terrain(Swamp.Helpers())
+		return
 	end
 	local root = Workspace:FindFirstChild("Swamp")
 	if not root then

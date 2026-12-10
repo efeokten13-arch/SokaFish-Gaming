@@ -196,16 +196,17 @@ local function merchant(f, cf)
 	return npc
 end
 
--- Vitrinler (Economy.RodOrder sırasıyla). Build ve RefreshDisplays kullanır.
+-- Vitrinler (Economy.RodDisplay sırasıyla; yoksa RodOrder). Build ve RefreshDisplays kullanır.
 local function buildDisplays(f, at, F)
 	-- vitrinler: ilk 3 olta sol duvarda (kapıdan girince), kalanlar arka duvarda; aralar eşit
 	-- (arka duvarda 4 olta varken 8 stud ara; daha fazlası olunca duvara sığacak kadar daralır)
 	local displays = Instance.new("Folder")
 	displays.Name = "Displays"
 	displays.Parent = f
-	local backCount = math.max(#Economy.RodOrder - 3, 1)
+	local order = (Economy :: any).RodDisplay or Economy.RodOrder
+	local backCount = math.max(#order - 3, 1)
 	local backGap = if backCount > 1 then math.min(8, (W - 8) / (backCount - 1)) else 0
-	for i, id in Economy.RodOrder do
+	for i, id in order do
 		local cf
 		if i <= 3 then
 			-- sol duvar (yerel +X), içe bakar; kapıya yakından arkaya doğru

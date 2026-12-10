@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enchant Şablonu</title>
+<meta name="claude:search" content="Bir Roblox balıkçılık oyunu için enchant sistemi şablonu. Önce olta, sonra kılıç enchantlarını nadirlik sırasıyla, etkileri ve gerçek olasılıklarıyla gösterir; altında örs vuruşu kuralları, tier fiyatları ve tasarım önerileri var. Koyu mor, demirci ocağı renklerinde bir büyü kitabı sayfası gibi görünür.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday game design sheet, warm and readable
+   IDEA the enchanter's spell ledger kept beside the anvil: rarity gems, pages per item
+   PICTURE the anvil with three hammer strikes and their luck, drawn large up top
+   COLOUR night swamp purple ground, forge rose, gold; rarity colours from the game config
+   TYPE Cinzel for headings, Nunito for text
+   LAYOUT title + anvil strip; rod ledger; sword pages in a grid; odds tables; suggestions. Phone: one column */
+:root{color-scheme:dark;--bg:#170d2a;--bg2:#21143a;--card:#2a1a48;--line:#43306a;--ink:#f3ecff;--mute:#b9a9d8;--rose:#ff5d8f;--gold:#ffc94a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.08;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800;margin-bottom:6px}
+h3{font-size:20px;font-weight:600}
+p{margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{background:radial-gradient(120% 140% at 85% 100%,#4a1f4f 0%,var(--bg) 60%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:center}
+.lead{color:var(--mute);font-size:17px;margin-top:14px;max-width:34em}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.nav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:10px 16px;font-weight:700;background:var(--bg2)}
+.nav a:hover,.nav a:focus-visible{border-color:var(--gold);outline:none}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Nunito,sans-serif;font-weight:800;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.sub{color:var(--mute);max-width:46em;margin-bottom:22px}
+.alt{background:var(--bg2)}
+.ladder{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) repeat(3,92px);gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.row.head{background:none;border:0;padding-block:0;color:var(--mute);font-size:13px;font-weight:700}
+.gem{display:flex;align-items:center;gap:10px;font-weight:800}
+.gem i{width:16px;height:16px;transform:rotate(45deg);border-radius:3px;flex:none;box-shadow:0 0 12px currentColor;background:currentColor}
+.en b{font-size:17px}
+.en span{display:block;color:var(--mute);font-size:15px}
+.odd{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.swords{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.sw{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;border-top:4px solid var(--c)}
+.sw header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;flex-wrap:wrap}
+.sw .th{color:var(--c);font-weight:800;font-size:14px}
+.sw .note{color:var(--mute);font-size:14px;margin-bottom:10px}
+.sw ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.sw li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;align-items:start;font-size:15px}
+.sw li i{width:10px;height:10px;transform:rotate(45deg);margin-top:7px;border-radius:2px;background:currentColor}
+.sw li span{color:var(--mute)}
+.tag{font-size:12px;font-weight:800;color:var(--bg);background:var(--mute);border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.common{background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-size:13px;font-weight:700}
+.hit{display:grid;gap:10px;margin-top:6px}
+.hit div{display:grid;grid-template-columns:110px minmax(0,1fr) 120px;gap:10px;align-items:center}
+.bar{height:14px;border-radius:7px;background:var(--bg)}
+.bar span{display:block;height:100%;border-radius:7px;background:var(--rose)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.idea{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.idea h3{font-family:Nunito,sans-serif;font-weight:800;font-size:18px;margin-bottom:6px}
+.idea p{color:var(--mute)}
+.idea b{color:var(--ink)}
+.pri{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;margin-bottom:8px;color:var(--bg)}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:120px minmax(0,1fr) 70px 70px 70px;padding:10px 12px;gap:8px}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) repeat(3,62px)}.row .en{grid-column:1/-1;order:-1}.row.head .en{display:none}.odd{font-size:14px}.hit div{grid-template-columns:88px minmax(0,1fr) 92px;font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.spark{animation:sp 2.4s ease-in-out infinite}@keyframes sp{0%,100%{opacity:.35}50%{opacity:1}}}
+</style>
+</head>
+<body>
+<section class="band hero">
+ <div class="wrap">
+  <div>
+   <h1>Enchant Şablonu</h1>
+   <p class="lead">Ada 3'teki örste ne çıkabilir, ne kadar nadir ve ne işe yarar. Üstte olta, altında kılıç. Olasılıklar örs vuruşları dahil gerçek şanslardır. Etkilerin sayıları hâlâ taslak, şu an oyunda sadece parlama var.</p>
+   <nav class="nav"><a href="#olta">Olta</a><a href="#kilic">Kılıç</a><a href="#ors">Örs ve şans</a><a href="#oneri">Önerilerim</a></nav>
+  </div>
+  <div class="fig" id="anvil"><svg aria-label="Örs ve üç çekiç vuruşu"></svg></div>
+ </div>
+</section>
+
+<section class="band" id="olta">
+ <div class="wrap">
+  <h2>Olta enchantları</h2>
+  <p class="sub">Tüm oltalar aynı havuzu kullanır, enchant'ı nadirlik belirler. Şimdilik sadece nadirlik renginde parlama var, etkiler sonra bağlanacak. Sağdaki sütunlar bir basışta o enchant'ın gelme şansı.</p>
+  <div class="ladder" id="rodLadder"></div>
+ </div>
+</section>
+
+<section class="band alt" id="kilic">
+ <div class="wrap">
+  <h2>Kılıç enchantları</h2>
+  <p class="sub">Her kılıcın kendi teması ve 7 basamaklı havuzu var, özel enchant'lar kılıçlar arasında çakışmaz. Nadirlik basamağı ve şansları oltadakiyle aynı. Etki gücü kılıcın seviyesiyle ölçeklenir (Rusty ×0.6 … Tidecaller ×1.1).</p>
+  <div class="common"><b>Hepsinde 1. basamak (Common): Sharpness</b> <span style="color:var(--mute)">+%15 hasar</span></div>
+  <div class="swords" id="swords"></div>
+  <p class="foot" style="margin-top:14px"><span class="tag">zor</span> yazanlar kodlaması zor olanlar, en sona kalacak.</p>
+ </div>
+</section>
+
+<section class="band" id="ors">
+ <div class="wrap">
+  <h2>Örs ve şans kuralları</h2>
+  <p class="sub">Toplam şans = masa şansı × çekiç çarpanı. Demirci 3 kez vurur, ilk ıskada seri biter. Üç vuruş da şanslıysa en az Rare garanti.</p>
+  <div class="grid2">
+   <div class="panel">
+    <h3>Masalar</h3>
+    <div class="scroll"><table><thead><tr><th>Masa</th><th>İnci</th><th>Şans</th><th>3 vuruşla</th></tr></thead><tbody id="tiers"></tbody></table></div>
+    <h3 style="margin-top:22px">Bir basışta çekiç sonucu</h3>
+    <div class="hit" id="hits"></div>
+   </div>
+   <div class="panel">
+    <h3>Nadirlik şansı, masaya göre</h3>
+    <p class="foot" style="margin:4px 0 10px">Çekiç ihtimalleri dahil, bir basışta.</p>
+    <div class="scroll"><table><thead><tr><th>Nadirlik</th><th>Temel</th><th>Tier I</th><th>Tier II</th><th>Tier III</th></tr></thead><tbody id="odds"></tbody></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="oneri">
+ <div class="wrap">
+  <h2>Önerilerim</h2>
+  <p class="sub">Sayıları hesaplarken gözüme takılanlar. Hangisini istersen söyle, yapayım.</p>
+  <div class="ideas" id="ideas"></div>
+ </div>
+</section>
+
+<script>
+{
+const R=[
+ {n:"Common",one:2,p:0,c:"#c8c8c8"},
+ {n:"Uncommon",one:10,p:.25,c:"#5ac85a"},
+ {n:"Rare",one:100,p:.5,c:"#468cff"},
+ {n:"Epic",one:1000,p:.7,c:"#aa50ff"},
+ {n:"Legendary",one:1e4,p:.85,c:"#ffbe28"},
+ {n:"Mythic",one:1e5,p:1,c:"#ff465a"},
+ {n:"Secret",one:6e5,p:1,c:"#50ffe6"}];
+const ST=[{n:"Tier I · Apprentice",cost:1,luck:1},{n:"Tier II · Voyager",cost:3,luck:3},{n:"Tier III · Master",cost:5,luck:10}];
+const HIT=[[2/3,1,1,"Hiç şanslı yok"],[1/4,5,1,"1 şanslı"],[7/96,10,1,"2 şanslı"],[1/96,50,3,"3 şanslı"]];
+const odds=(L,m)=>{const w=R.map((t,i)=>i+1<m?0:(1/t.one)*L**t.p);const s=w.reduce((a,b)=>a+b,0);return w.map(x=>x/s)};
+const eff=luck=>{const t=R.map(()=>0);for(const[p,m,mn]of HIT){odds(luck*m,mn).forEach((x,i)=>t[i]+=p*x)}return t};
+const E=ST.map(s=>eff(s.luck));
+const fmt=x=>x>=.1?"%"+(x*100).toFixed(0):x>=.01?"%"+(x*100).toFixed(1):"1 / "+Math.round(1/x).toLocaleString("tr-TR");
+
+const ROD=[["Lure","Balık %15 daha hızlı vurur"],["Luck","Balık şansı ×1.1"],["Strength","Makara %20 daha kolay"],["Shiny","Shiny balık şansı ×1.5"],["Double Catch","%10 ihtimalle 2 balık"],["Pearl Finder","%5 ihtimalle inci düşer"],["Kraken's Call","%2 ihtimalle kraken ısırır"]];
+document.getElementById("rodLadder").innerHTML=`<div class="row head"><div>Nadirlik</div><div class="en">Enchant</div><div class="odd">Tier I</div><div class="odd">Tier II</div><div class="odd">Tier III</div></div>`+
+ ROD.map(([n,d],i)=>`<div class="row"><div class="gem" style="color:${R[i].c}"><i></i>${R[i].n}</div><div class="en"><b>${n}</b><span>${d}</span></div>${E.map(e=>`<div class="odd">${fmt(e[i])}</div>`).join("")}</div>`).join("");
+
+const SW=[
+ {n:"Rusty Cutlass",t:"Scrap",c:"#d67834",note:"Yeni oyuncu: ekonomi ve yardımcı etkiler",e:[["Jagged","Kanama, 3 sn boyunca saniyede 2"],["Scavenger","Öldürünce ×1.5 altın"],["Quickdraw","Saldırı hızı ×1.2"],["Brawler","Dürtme saldırıyı keser (6 sn bekleme)"],["Lucky Hook","Vuruşta %10 inci şansı"],["Tetanus","5 zehir yükü dolunca 30 hasar patlar"]]},
+ {n:"Steel Cutlass",t:"Frost",c:"#8cd2ff",note:"Buz: yavaşlat ve kır",e:[["Chill","2 sn %15 yavaşlatır"],["Ice Edge","Yavaşlamış düşmana +%25 hasar"],["Frost Guard","Vurunca 1.5 sn %20 az hasar alırsın"],["Ice Shard","Dürtme buz parçası fırlatır (18 menzil)"],["Shatter","Yavaşlamış düşman ölünce etrafı donduran patlama"],["Permafrost","Her 8 vuruşta 1.5 sn dondurur"]]},
+ {n:"Captain's Cutlass",t:"Powder",c:"#ff6e28",note:"Barut: yak ve patlat",e:[["Ember","Yanma, 3 sn boyunca saniyede 3"],["Powder Burn","Yanan düşmana +%25 hasar"],["Flintlock","Dürtme tabanca atışı (3 sn bekleme)"],["Broadside","Kombo sonu 60° koni saldırı"],["Powder Keg","Öldürünce patlama (10 yarıçap)"],["Dragon's Breath","Ateş dalgası (2 sn bekleme)"]]},
+ {n:"Bone Cleaver",t:"Curse",c:"#6eff8c",note:"Lanet: savaşta hayatta kal",e:[["Leech","Hasarın %5'i can olarak döner"],["Hex","Lanetli düşman 4 sn %20 fazla hasar alır"],["Dread","%15 ihtimalle düşman 1.5 sn korkar"],["Soul Harvest","Öldürünce +15 can ve kısa hız"],["Phantom Step","Dürtmede 10 stud ileri sıçrama",1],["Undying Crew","Ölen düşman 10 sn senin için savaşır",1]]},
+ {n:"Tidecaller",t:"Tide",c:"#3cdcdc",note:"Gelgit: balıkçılığa geri bağlanır",e:[["Riptide","Düşmanı sana çeker"],["Sea Spray","Vuruş etrafa %30 su sıçratır"],["Stormcall","3 hedefe zincir yıldırım"],["Tidal Wave","Kombo sonu iten dalga"],["Fisher's Blessing","Balık şansı ×1.15"],["Kraken's Wrath","Dokunaçlar düşmanı 2 sn tutar",1]]}];
+document.getElementById("swords").innerHTML=SW.map((s,k)=>`<article class="sw" style="--c:${s.c}"><header><h3>${s.n}</h3><span class="th">Seviye ${k+1} · ${s.t}</span></header><p class="note">${s.note}</p><ol>${s.e.map(([n,d,h],i)=>`<li style="color:${R[i+1].c}"><i></i><div><b style="color:var(--ink)">${n}</b> <span>· ${R[i+1].n} · ${d}</span>${h?'<span class="tag">zor</span>':""}</div></li>`).join("")}</ol></article>`).join("");
+
+document.getElementById("tiers").innerHTML=ST.map(s=>`<tr><td>${s.n}</td><td>${s.cost}</td><td>×${s.luck}</td><td>×${s.luck*50}</td></tr>`).join("");
+document.getElementById("hits").innerHTML=HIT.map(([p,m,,l])=>`<div><b>${l}</b><div class="bar"><span style="width:${Math.max(p*100,1.2)}%"></span></div><span class="odd">${fmt(p)} · ×${m}</span></div>`).join("");
+document.getElementById("odds").innerHTML=R.map((r,i)=>`<tr><td><span class="gem" style="color:${r.c}"><i></i>${r.n}</span></td><td>1 / ${r.one.toLocaleString("tr-TR")}</td>${E.map(e=>`<td>${fmt(e[i])}</td>`).join("")}</tr>`).join("");
+
+const perPearl=ST.map((s,k)=>Math.round(s.cost/E[k][6]));
+const IDEAS=[
+ ["Yüksek","#ff5d8f","Arayüzdeki olasılıkları düzelt",`Arayüz şu an çekiç bonusunu saymadan gösteriyor. Örneğin Tier I'de Rare <b>1 / 61</b> yazıyor ama gerçekte <b>${fmt(E[0][2])}</b> (yaklaşık 1 / ${Math.round(1/E[0][2])}). Gerçek şansı göstermek oyuncuya daha cazip gelir.`],
+ ["Yüksek","#ff5d8f","Tier II kötü bir pazarlık",`Secret için ortalama harcanan inci: Tier I <b>${perPearl[0].toLocaleString("tr-TR")}</b>, Tier II <b>${perPearl[1].toLocaleString("tr-TR")}</b>, Tier III <b>${perPearl[2].toLocaleString("tr-TR")}</b>. Tier II hem pahalı hem verimsiz. Fiyatı 2 inci yap ya da şansını ×4'e çıkar.`],
+ ["Orta","#ffc94a","Garanti sayacı (pity)","Bastıkların %70'inden fazlası Common geliyor. Örneğin 25 basışta Rare çıkmazsa sonraki en az Rare olsun. Oyuncu eli boş hissetmez, Robux boost'a da iyi bir zemin olur."],
+ ["Orta","#ffc94a","Olta 'Luck' enchant'ının adı","Sistemin kendisi zaten 'luck' diye anılıyor, karışıyor. 'Fortune' ya da 'Angler's Luck' daha net olur."],
+ ["Orta","#ffc94a","3. vuruşta gerilim","3. vuruş 1 / 8 ile en zor olanı. O vuruşta kısa bir ağır çekim ve davul sesi koyarsak 50x anı çok daha heyecanlı olur."],
+ ["Sonra","#b9a9d8","Oltalara da tema","Şimdi bütün oltalar aynı havuzda. İleride kılıçlardaki gibi her oltaya kendi temalı havuzu verilebilir (ör. Abyssal Tendril'e karanlık deniz enchant'ları)."],
+ ["Sonra","#b9a9d8","Enchant kilidi (Robux)","Şu an Rare ve üstünü değiştirirken sadece 'emin misin' soruluyor. Robux ile 'kilitle' ya da 'bir kez koru' satılabilir."]];
+document.getElementById("ideas").innerHTML=IDEAS.map(([p,c,h,t])=>`<div class="idea"><span class="pri" style="background:${c}">${p}</span><h3>${h}</h3><p>${t}</p></div>`).join("");
+
+const s=document.querySelector("#anvil svg");
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const cx=W*.5,base=H*.86,aw=Math.min(W*.5,300),top=base-aw*.42;
+ const hits=[["1. vuruş","1/3","×5"],["2. vuruş","1/4","×10"],["3. vuruş","1/8","×50"]];
+ const step=W/3.2;
+ let h=`<defs><linearGradient id="ir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d6a86"/><stop offset="1" stop-color="#2c2840"/></linearGradient><radialGradient id="gl"><stop offset="0" stop-color="#ff5d8f" stop-opacity=".55"/><stop offset="1" stop-color="#ff5d8f" stop-opacity="0"/></radialGradient></defs>`;
+ h+=`<ellipse cx="${cx}" cy="${base+6}" rx="${aw*.7}" ry="10" fill="#000" opacity=".35"/>`;
+ h+=`<circle cx="${cx}" cy="${top}" r="${aw*.55}" fill="url(#gl)" class="spark"/>`;
+ h+=`<path d="M${cx-aw*.18} ${base} L${cx-aw*.12} ${top+aw*.16} L${cx+aw*.12} ${top+aw*.16} L${cx+aw*.18} ${base}Z" fill="url(#ir)"/>`;
+ h+=`<path d="M${cx-aw*.5} ${top} Q${cx-aw*.62} ${top-4} ${cx-aw*.7} ${top-aw*.08} L${cx+aw*.38} ${top-aw*.08} L${cx+aw*.42} ${top+aw*.16} L${cx-aw*.42} ${top+aw*.16}Z" fill="url(#ir)"/>`;
+ h+=`<rect x="${cx-aw*.7}" y="${top-aw*.08}" width="${aw*1.08}" height="4" fill="#a8a3c6"/>`;
+ h+=`<path d="M${cx-aw*.42} ${top-aw*.11} L${cx+aw*.3} ${top-aw*.13}" stroke="#d0d8ff" stroke-width="5" stroke-linecap="round"/><rect x="${cx+aw*.3}" y="${top-aw*.15}" width="${aw*.12}" height="7" rx="3" fill="#7a4a2a"/>`;
+ hits.forEach((t,i)=>{const x=W/2+(i-1)*step,y=H*.2,r=Math.min(30,W*.06);
+  h+=`<line x1="${x}" y1="${y+r+6}" x2="${cx+(i-1)*aw*.22}" y2="${top-aw*.14}" stroke="#ff5d8f" stroke-width="2" stroke-dasharray="4 5" opacity=".7"/>`;
+  h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#2a1a48" stroke="${["#ffc94a","#ff9a5d","#ff5d8f"][i]}" stroke-width="3"/>`;
+  h+=`<text x="${x}" y="${y+6}" text-anchor="middle" font-size="18" fill="#fff">${t[2]}</text>`;
+  h+=`<text x="${x}" y="${y-r-22}" text-anchor="middle" font-size="14" fill="#b9a9d8">${t[0]}</text>`;
+  h+=`<text x="${x}" y="${y-r-6}" text-anchor="middle" font-size="14" fill="#f3ecff">şans ${t[1]}</text>`;});
+ h+=`<text x="${W/2}" y="${H-4}" text-anchor="middle" font-size="14" fill="#ffc94a">Üçü de tutarsa (1/96) en az Rare garanti</text>`;
+ s.innerHTML=h};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>

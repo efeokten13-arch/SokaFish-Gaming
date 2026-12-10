@@ -42,7 +42,7 @@ local BAR_FILL = Color3.fromRGB(96, 205, 100)
 local RARITY_TIER = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 6 }
 
 -- oyuncu verisi
-local data = { money = 0, ownedRods = { Economy.StarterRod }, ownedBoats = {}, rod = Economy.StarterRod, boat = Boats.Starter }
+local data = { level = 1, money = 0, ownedRods = { Economy.StarterRod }, ownedBoats = {}, rod = Economy.StarterRod, boat = Boats.Starter }
 
 -- arayüz durumu
 local gui, panel, scale, backdrop
@@ -113,6 +113,7 @@ local function info(id)
 		return {
 			name = d.displayName,
 			price = d.price,
+			level = d.level or 1,
 			tier = RARITY_TIER[d.rarity] or 1,
 			rarity = d.rarity,
 			color = Economy.RarityColors[d.rarity] or PAPER,
@@ -125,6 +126,7 @@ local function info(id)
 	return {
 		name = b.displayName,
 		price = b.price,
+		level = b.level or 1,
 		tier = b.order,
 		rarity = rar,
 		color = Economy.RarityColors[rar] or PAPER,
@@ -292,6 +294,8 @@ local function refreshRight()
 			actionText.Text, actionBtn.BackgroundColor3 = "EQUIPPED ✓", GREY
 		elseif have then
 			actionText.Text, actionBtn.BackgroundColor3 = "EQUIP", BLUE
+		elseif data.level < inf.level then
+			actionText.Text, actionBtn.BackgroundColor3 = "REACH LEVEL " .. inf.level, GREY
 		elseif data.money >= inf.price then
 			actionText.Text, actionBtn.BackgroundColor3 = if inf.price > 0 then "BUY ROD" else "TAKE FREE", GREEN
 		else
@@ -300,6 +304,8 @@ local function refreshRight()
 	else
 		if have then
 			actionText.Text, actionBtn.BackgroundColor3 = "SAIL", ORANGE
+		elseif data.level < inf.level then
+			actionText.Text, actionBtn.BackgroundColor3 = "REACH LEVEL " .. inf.level, GREY
 		elseif data.money >= inf.price then
 			actionText.Text, actionBtn.BackgroundColor3 = "BUY SHIP", GREEN
 		else
@@ -321,6 +327,8 @@ local function refreshCards()
 			c.status.Text, c.status.TextColor3 = "EQUIPPED", GREEN
 		elseif have then
 			c.status.Text, c.status.TextColor3 = "OWNED", BLUE
+		elseif data.level < inf.level then
+			c.status.Text, c.status.TextColor3 = "LEVEL " .. inf.level, GREY
 		else
 			c.status.Text = if inf.price > 0 then money(inf.price) else "FREE"
 			c.status.TextColor3 = if data.money >= inf.price then Color3.fromRGB(190, 130, 20) else RED
@@ -429,7 +437,7 @@ local function doAction()
 	else
 		action = if have then "sail" else "buy"
 	end
-	if action == "buy" and data.money < inf.price then
+	if action == "buy" and (data.money < inf.price or data.level < inf.level) then
 		shake(actionBtn)
 		return
 	end
@@ -718,6 +726,7 @@ function ShopUI.Init()
 			return
 		end
 		data.money = d.money or data.money
+		data.level = d.level or data.level
 		data.ownedRods = d.ownedRods or data.ownedRods
 		data.ownedBoats = d.ownedBoats or data.ownedBoats
 		data.rod = d.rod or data.rod
