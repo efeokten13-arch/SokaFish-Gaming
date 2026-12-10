@@ -18,6 +18,8 @@ local Economy = require(Config:WaitForChild("Economy"))
 local SwordModelBuilder = require(Shared:WaitForChild("SwordModelBuilder"))
 local RodModelBuilder = require(Shared:WaitForChild("RodModelBuilder"))
 local EnchantScene = require(script.Parent.Parent.Effects.EnchantScene)
+local SoundController = require(script.Parent.Parent.Effects.SoundController)
+local Audio = require(Config:WaitForChild("Audio"))
 
 local player = Players.LocalPlayer
 
@@ -95,6 +97,22 @@ local function oneIn(p: number): string
 		return "-"
 	end
 	return "1 in " .. fmt(math.max(1, 1 / p))
+end
+
+-- 0.0016 -> "0.16%", 0.78 -> "78%": küçük olasılıklarda daha çok basamak
+local function pct(p: number): string
+	if p <= 0 then
+		return "0%"
+	end
+	local v = p * 100
+	if v >= 10 then
+		return string.format("%.0f%%", v)
+	elseif v >= 1 then
+		return string.format("%.1f%%", v)
+	elseif v >= 0.01 then
+		return string.format("%.2f%%", v)
+	end
+	return string.format("%.4f%%", v)
 end
 
 -- ---------- eşya listesi ----------
@@ -222,16 +240,18 @@ local function refresh()
 		card.cost.TextColor3 = if pearls >= st.cost then PEARL else Color3.fromRGB(255, 120, 120)
 	end
 
-	-- seçili kademenin olasılıkları (çekiç bonusu hariç)
+	-- seçili kademenin GERÇEK olasılıkları (çekiç bonusu dahil, server'ın çekilişiyle aynı hesap)
 	local st = Enchants.Stations[state.tier]
-	local odds = Enchants.LevelOdds(st.luck)
+	local odds = Enchants.EffectiveOdds(st.luck)
 	local pool = id and Enchants.PoolForItem(kind, id, Swords)
 	for i, row in refs.odds do
 		local t = Enchants.Tiers[i]
 		local def = pool and pool[i]
 		row.name.Text = def and def.displayName or t.name
 		row.name.TextColor3 = t.color
-		row.chance.Text = oneIn(odds[i])
+		row.chance.Text = pct(odds[i])
+		row.chance.TextColor3 = t.color
+		row.oneIn.Text = oneIn(odds[i])
 	end
 	local can = id ~= nil and pearls >= st.cost and not busy
 	refs.enchant.AutoButtonColor = can
@@ -270,11 +290,231 @@ local function shakeCamera(cam: Camera, base: CFrame, strength: number)
 	end)
 end
 
+-- ---------- sinematik: şeritler, çekiç göstergesi, makara, parlama ----------
+local cine = nil -- aktif sahnenin arayüz parçaları
+local seqCam, seqCF = nil, nil
+
+local function sfx(id: string?, volume: number, pitch: number)
+	if id then
+		pcall(SoundController.Play, id, volume, pitch)
+	end
+end
+
+-- Tüm ekranı kısa süre renkle parlat
+local function screenFlash(color: Color3, alpha: number, time: number)
+	local f = new("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = color,
+		BackgroundTransparency = 1 - alpha,
+		BorderSizePixel = 0,
+		ZIndex = 40,
+	}, gui)
+	TweenService:Create(f, TweenInfo.new(time), { BackgroundTransparency = 1 }):Play()
+	task.delay(time + 0.05, function()
+		f:Destroy()
+	end)
+end
+
+-- Sinema şeritleri + altta 3 çekiç göstergesi ve anlık şans
+local function cineStart(stationLuck: number)
+	local bars = {}
+	for _, bottom in { false, true } do
+		local b = new("Frame", {
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0, if bottom then 1 else 0),
+			Position = UDim2.fromScale(0, if bottom then 1 else 0),
+			Size = UDim2.new(1, 0, 0, 0),
+			ZIndex = 30,
+		}, gui)
+		TweenService:Create(b, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Size = UDim2.new(1, 0, 0.09, 0) }):Play()
+		table.insert(bars, b)
+	end
+	local hud = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0.91, -10),
+		Size = UDim2.fromOffset(330, 104),
+		BackgroundTransparency = 1,
+		ZIndex = 31,
+	}, gui)
+	local slots = {}
+	for i = 1, #Enchants.Hammer.chances do
+		local s = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, (i - 2) * 96, 0, 0),
+			Size = UDim2.fromOffset(78, 62),
+			BackgroundColor3 = CARD,
+			BackgroundTransparency = 0.15,
+			ZIndex = 31,
+		}, hud)
+		corner(s, 12)
+		local st = stroke(s, WOOD, 2)
+		local t = label(s, "🔨", 28, TEXT, Enum.Font.FredokaOne, { Size = UDim2.fromScale(1, 1), ZIndex = 32 })
+		slots[i] = { frame = s, stroke = st, text = t }
+	end
+	local luck = label(hud, "Luck x" .. fmt(stationLuck), 20, GOLD, Enum.Font.FredokaOne, {
+		Size = UDim2.new(1, 0, 0, 30),
+		Position = UDim2.fromOffset(0, 70),
+		ZIndex = 31,
+		TextStrokeTransparency = 0.4,
+	})
+	cine = { bars = bars, hud = hud, slots = slots, luck = luck, stationLuck = stationLuck }
+	sfx(Audio.Whoosh, 0.5, 1)
+end
+
+-- Bir çekiç vuruşu: şanslıysa kutu pembe "x5 / x10 / x50", ıskaysa gri ✖ (kalan kutular söner)
+local function cineHit(i: number, lucky: boolean)
+	local s = cine and cine.slots[i]
+	if not s then
+		return
+	end
+	local sc = new("UIScale", { Scale = 1.5 }, s.frame)
+	TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	if lucky then
+		local m = Enchants.Hammer.mult[i] -- zincir ilk ıskada bittiği için i. şanslı vuruş = i şanslı vuruş
+		s.frame.BackgroundColor3 = Color3.fromRGB(200, 70, 170)
+		s.stroke.Color = Color3.fromRGB(255, 170, 230)
+		s.stroke.Thickness = 3
+		s.text.Text = "x" .. m
+		s.text.TextColor3 = Color3.new(1, 1, 1)
+		cine.luck.Text = "Luck x" .. fmt(cine.stationLuck * m)
+	else
+		s.frame.BackgroundColor3 = Color3.fromRGB(60, 60, 66)
+		s.text.Text = "✖"
+		s.text.TextColor3 = MUTED
+		for j = i + 1, #cine.slots do
+			local o = cine.slots[j]
+			o.frame.BackgroundTransparency = 0.65
+			o.text.TextTransparency = 0.65
+		end
+	end
+end
+
+local function cineEnd()
+	local c = cine
+	cine = nil
+	if not c then
+		return
+	end
+	for _, b in c.bars do
+		TweenService:Create(b, TweenInfo.new(0.4), { Size = UDim2.new(1, 0, 0, 0) }):Play()
+	end
+	c.hud:Destroy()
+	task.delay(0.45, function()
+		for _, b in c.bars do
+			b:Destroy()
+		end
+	end)
+end
+
+-- Nadirlik makarası: seviye kutuları kayar, yavaşlar, sonuçta durur (bazen bir üst seviyenin hemen önünde)
+local TILE = 120
+local function roller(result, odds: { number }, done: () -> ())
+	local level = result.level
+	local rng = Random.new()
+	local box = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.42),
+		Size = UDim2.fromOffset(600, 96),
+		BackgroundColor3 = BG,
+		BackgroundTransparency = 0.1,
+		ClipsDescendants = true,
+		ZIndex = 35,
+	}, gui)
+	corner(box, 14)
+	local boxStroke = stroke(box, GOLD, 3)
+	local strip = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, TILE * 60, 1, 0), ZIndex = 35 }, box)
+
+	-- görsel çeşitlilik: olasılıklar karekökle yumuşatılır (nadirler makarada biraz daha sık görünür)
+	local w, sum = {}, 0
+	for i, p in odds do
+		w[i] = math.sqrt(p)
+		sum += w[i]
+	end
+	local function randomTier(): number
+		local r = rng:NextNumber() * sum
+		for i, v in w do
+			r -= v
+			if r <= 0 then
+				return i
+			end
+		end
+		return 1
+	end
+
+	local N = 44 -- sonuç kutusu
+	local tiles = {}
+	for k = 1, N + 4 do
+		local tier = if k == N then level elseif k == N + 1 and level < #Enchants.Tiers then level + 1 else randomTier()
+		local t = Enchants.Tiers[tier]
+		local tile = new("Frame", {
+			Position = UDim2.fromOffset((k - 1) * TILE, 8),
+			Size = UDim2.fromOffset(TILE - 8, 80),
+			BackgroundColor3 = CARD,
+			ZIndex = 36,
+		}, strip)
+		corner(tile, 10)
+		stroke(tile, t.color, 3)
+		label(tile, t.name, 17, t.color, Enum.Font.FredokaOne, { Size = UDim2.fromScale(1, 1), ZIndex = 37 })
+		tiles[k] = tile
+	end
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.new(0, 4, 1, 0),
+		BackgroundColor3 = GOLD,
+		BorderSizePixel = 0,
+		ZIndex = 38,
+	}, box)
+
+	-- k. kutunun ortası makaranın ortasına (300 px) gelsin
+	local function xFor(k: number): number
+		return 300 - ((k - 1) * TILE + (TILE - 8) / 2)
+	end
+	local startX = xFor(3)
+	local endX = xFor(N) + rng:NextNumber(-30, 30)
+	local dur = 2.2 + 0.25 * level -- nadir sonuç = biraz daha uzun gerilim
+	strip.Position = UDim2.fromOffset(startX, 0)
+	local t0 = os.clock()
+	local lastTile = 0
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local a = math.clamp((os.clock() - t0) / dur, 0, 1)
+		local x = startX + (endX - startX) * (1 - (1 - a) ^ 4) -- hızlı başla, yavaşça dur
+		strip.Position = UDim2.fromOffset(x, 0)
+		local center = math.floor((300 - x) / TILE) + 1
+		if center ~= lastTile then
+			lastTile = center
+			sfx(Audio.UIClick, 0.25, 0.9 + 0.4 * a)
+		end
+		if a >= 1 then
+			conn:Disconnect()
+			local t = Enchants.Tiers[level]
+			sfx(Audio.RewardPop, 0.7, 1)
+			boxStroke.Color = t.color
+			local win = tiles[N]
+			win.BackgroundColor3 = t.color:Lerp(CARD, 0.55)
+			local sc = new("UIScale", { Scale = 1 }, win)
+			TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1.12 }):Play()
+			screenFlash(t.color, 0.12 + 0.25 * (level / #Enchants.Tiers), 0.5)
+			task.delay(0.7, function()
+				box:Destroy()
+				done()
+			end)
+		end
+	end)
+end
+
 local function reveal(result, done)
 	local item = EnchantScene.Item()
 	local top = EnchantScene.AnvilTop()
 	local tier = Enchants.Tiers[result.level]
 	local strength = result.level / #Enchants.Tiers
+	-- nadirliğe göre büyüyen kutlama: renkli parlama, Legendary ve üstünde sarsıntı
+	screenFlash(tier.color, 0.2 + 0.5 * strength, 0.6 + strength)
+	if result.level >= 5 and seqCam and seqCF then
+		shakeCamera(seqCam, seqCF, 0.3 + 0.5 * strength)
+	end
 
 	-- ışık sütunu
 	local beam = new("Part", {
@@ -373,25 +613,34 @@ local function playSequence(result)
 	cam.CameraType = Enum.CameraType.Scriptable
 	TweenService:Create(cam, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { CFrame = camCF }):Play()
 
-	local multText = { 5, 10, 50 }
+	seqCam, seqCF = cam, camCF
+	-- masanın şansı (çekiç bonusu olmadan): server luck = masa şansı × çekiç çarpanı gönderir
+	local stationLuck = (result.luck or 1) / math.max(result.mult or 1, 1)
+	cineStart(stationLuck)
 	EnchantScene.PlaySequence(result, function(i, lucky)
+		cineHit(i, lucky)
 		if lucky then
-			popText("LUCKY HIT!  " .. multText[i] .. "x LUCK", Color3.fromRGB(255, 120, 210), i == 3)
+			local all = #Enchants.Hammer.chances
+			popText(if i == all then "TRIPLE LUCKY!" else "LUCKY HIT!", Color3.fromRGB(255, 120, 210), i == all)
 			shakeCamera(cam, camCF, 0.15 + 0.1 * i)
+			screenFlash(Color3.fromRGB(255, 140, 220), 0.1 + 0.08 * i, 0.4)
 		else
 			popText("Missed...", Color3.fromRGB(190, 190, 190), false)
 			shakeCamera(cam, camCF, 0.08)
 		end
 	end, function()
-		task.wait(0.5)
-		reveal(result, function()
-			EnchantScene.EndSequence()
-			cam.CameraType = oldType == Enum.CameraType.Scriptable and Enum.CameraType.Custom or oldType
-			busy = false
-			if main then
-				main.Visible = true
-				refresh()
-			end
+		task.wait(0.4)
+		roller(result, Enchants.EffectiveOdds(stationLuck), function()
+			reveal(result, function()
+				cineEnd()
+				EnchantScene.EndSequence()
+				cam.CameraType = oldType == Enum.CameraType.Scriptable and Enum.CameraType.Custom or oldType
+				busy = false
+				if main then
+					main.Visible = true
+					refresh()
+				end
+			end)
 		end)
 	end)
 end
@@ -596,16 +845,18 @@ local function build()
 	-- olasılık listesi
 	local oddsBox = new("Frame", { BackgroundColor3 = Color3.fromRGB(24, 30, 40), Size = UDim2.fromOffset(446, 124), Position = UDim2.fromOffset(0, 202) }, right)
 	corner(oddsBox, 10)
-	label(oddsBox, "POSSIBLE ENCHANTMENTS", 13, MUTED, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 4) })
+	label(oddsBox, "YOUR CHANCES  (hammer luck included)", 13, MUTED, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 4) })
 	refs.odds = {}
 	for i = 1, #Enchants.Tiers do
 		local col = (i - 1) % 2
 		local row = math.floor((i - 1) / 2)
-		local x = 14 + col * 216
+		local x = 12 + col * 218
 		local y = 26 + row * 24
-		local name = label(oddsBox, "", 15, TEXT, Enum.Font.GothamBold, { TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(120, 22), Position = UDim2.fromOffset(x, y) })
-		local chance = label(oddsBox, "", 14, MUTED, Enum.Font.GothamBold, { TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.fromOffset(84, 22), Position = UDim2.fromOffset(x + 116, y) })
-		refs.odds[i] = { name = name, chance = chance }
+		-- isim | yüzde (renkli) | 1 in X (küçük, gri)
+		local name = label(oddsBox, "", 14, TEXT, Enum.Font.GothamBold, { TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(98, 22), Position = UDim2.fromOffset(x, y), TextTruncate = Enum.TextTruncate.AtEnd })
+		local chance = label(oddsBox, "", 15, TEXT, Enum.Font.FredokaOne, { TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.fromOffset(58, 22), Position = UDim2.fromOffset(x + 98, y) })
+		local one = label(oddsBox, "", 10, MUTED, Enum.Font.Gotham, { TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.fromOffset(50, 22), Position = UDim2.fromOffset(x + 156, y) })
+		refs.odds[i] = { name = name, chance = chance, oneIn = one }
 	end
 
 	-- ALT: inci + ipucu + Enchant

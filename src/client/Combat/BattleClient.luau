@@ -19,7 +19,7 @@ local player = Players.LocalPlayer
 local RED = Color3.fromRGB(235, 70, 60)
 local GOLD = Color3.fromRGB(255, 205, 80)
 
-local gui, banner, barFill, barText, vignette, bigText
+local gui, banner, barFill, barText, vignette, bigText, accLabel
 local shake = 0
 
 local function corner(p, r)
@@ -101,7 +101,7 @@ local function buildUI()
 	banner = Instance.new("Frame")
 	banner.AnchorPoint = Vector2.new(0.5, 0)
 	banner.Position = UDim2.new(0.5, 0, 0, 176)
-	banner.Size = UDim2.fromOffset(320, 58)
+	banner.Size = UDim2.fromOffset(320, 80)
 	banner.BackgroundColor3 = Color3.fromRGB(40, 16, 16)
 	banner.BackgroundTransparency = 0.2
 	banner.Visible = false
@@ -139,6 +139,17 @@ local function buildUI()
 	barText.TextColor3 = Color3.new(1, 1, 1)
 	barText.TextStrokeTransparency = 0.4
 	barText.Parent = bar
+
+	-- isabet oranı (Pirate Waters'taki atışlar)
+	accLabel = Instance.new("TextLabel")
+	accLabel.Position = UDim2.fromOffset(10, 54)
+	accLabel.Size = UDim2.new(1, -20, 0, 20)
+	accLabel.BackgroundTransparency = 1
+	accLabel.Font = Enum.Font.GothamBold
+	accLabel.TextScaled = true
+	accLabel.TextColor3 = GOLD
+	accLabel.Text = "🎯 Accuracy: no shots yet"
+	accLabel.Parent = banner
 
 	-- büyük ortadaki yazı (HIT!, SUNK!)
 	bigText = Instance.new("TextLabel")
@@ -189,7 +200,15 @@ end
 local function onEvent(kind: string, data)
 	data = data or {}
 	if kind == "hit" then
-		popText(string.format("HIT!  -%d", data.dmg or 0), GOLD, 0.5)
+		-- düşmanın kalan canı yüzde olarak
+		local left = if data.max and data.max > 0 then math.floor((data.hp or 0) / data.max * 100 + 0.5) else nil
+		popText(if left then string.format("HIT!  -%d  ·  enemy %d%%", data.dmg or 0, left) else string.format("HIT!  -%d", data.dmg or 0), GOLD, 0.6)
+	elseif kind == "stats" then
+		local shots, hits = data.shots or 0, data.hits or 0
+		if shots > 0 then
+			local pct = math.min(100, math.floor(hits / shots * 100 + 0.5))
+			accLabel.Text = string.format("🎯 Accuracy %d%%  (%d / %d)", pct, hits, shots)
+		end
 	elseif kind == "hurt" then
 		shake = 0.35
 		flashRed(0.7)

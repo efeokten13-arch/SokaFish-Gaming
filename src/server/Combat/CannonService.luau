@@ -51,6 +51,12 @@ function CannonService.SetHitHandler(fn: ((Player, Instance, Vector3) -> boolean
 end
 CannonService.AddHitHandler = CannonService.SetHitHandler
 
+-- Geçerli bir atış yapılınca çağrılır (oyuncu, atış yapan gemi). Gemi savaşı isabet oranı için kullanır.
+local fireListeners: { (Player, Model) -> () } = {}
+function CannonService.AddFireListener(fn: (Player, Model) -> ())
+	table.insert(fireListeners, fn)
+end
+
 
 local function flash(pos: Vector3)
 	local f = Instance.new("Part")
@@ -202,6 +208,9 @@ local function fire(player: Player, barrel: any, yaw: any, pitch: any, ammo: any
 		return
 	end
 	last[player] = now
+	for _, fn in fireListeners do
+		task.spawn(fn, player, boat)
+	end
 	local base = weld:GetAttribute("BaseC0") :: CFrame
 	weld.C0 = base * CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, pitch)
 	local cf = hull.CFrame * weld.C0 * weld.C1:Inverse()

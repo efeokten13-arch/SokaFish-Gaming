@@ -31,6 +31,22 @@ local GOLD = Color3.fromRGB(255, 205, 80)
 local remote: RemoteEvent
 local shieldUntil: { [Player]: number } = {}
 local crates: Folder
+-- İsabet oranı: Pirate Waters'ta yapılan atışlar / gemiye isabet eden atışlar (bu sunucuda)
+local stats: { [Player]: { shots: number, hits: number } } = {}
+
+local function statsOf(player: Player)
+	local s = stats[player]
+	if not s then
+		s = { shots = 0, hits = 0 }
+		stats[player] = s
+	end
+	return s
+end
+
+local function sendStats(player: Player)
+	local s = statsOf(player)
+	remote:FireClient(player, "stats", { shots = s.shots, hits = s.hits })
+end
 
 local function boatsFolder(): Instance?
 	return Workspace:FindFirstChild("Boats")
@@ -369,7 +385,10 @@ local function onHit(player: Player, inst: Instance, pos: Vector3): boolean
 	CannonService.Sfx(pos, "rbxassetid://9120618797", 0.6, 1.2, 3) -- sıçrama/çarpma sesi
 	refreshBar(target)
 	damageLook(target)
+	local s = statsOf(player)
+	s.hits += 1
 	remote:FireClient(player, "hit", { dmg = Cfg.Damage, hp = hp, max = max, name = victim and victim.DisplayName })
+	sendStats(player)
 	if victim then
 		remote:FireClient(victim, "hurt", { dmg = Cfg.Damage, hp = hp, max = max, by = player.DisplayName })
 	end
@@ -469,8 +488,16 @@ function BattleService.Init()
 	crates.Parent = Workspace
 
 	CannonService.AddHitHandler(onHit)
+	-- sadece Pirate Waters'taki atışlar sayılır
+	CannonService.AddFireListener(function(player: Player, boat: Model)
+		if boat:GetAttribute("InZone") then
+			statsOf(player).shots += 1
+			sendStats(player)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(p)
 		shieldUntil[p] = nil
+		stats[p] = nil
 	end)
 	task.spawn(watchZones)
 end

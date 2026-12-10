@@ -26,7 +26,12 @@ local SwordService = require(Server.Combat.SwordService)
 local EnchantService = {}
 
 local MAX_DISTANCE = 30 -- örse bu kadar yakın olmalı
-local SEQUENCE_TIME = 9 -- örs sahnesi bitene kadar yeni enchant yok (sn)
+-- Örs sahnesinin süresi (client/UI/EnchantUI ile aynı zamanlama): giriş + vuruşlar + makara + sonuç kartı.
+-- Bu süre bitmeden yeni enchant yok; parlama ve sunucu duyurusu sahne bitince.
+local function sequenceTime(hitCount: number, level: number): number
+	return 1.2 + hitCount * 1.45 + 0.4 + (2.2 + 0.25 * level) + 0.7 + 4.3
+end
+local ANNOUNCE_LEVEL = 6 -- bu seviye ve üstü (Mythic, Secret) herkese duyurulur
 
 local rng = Random.new()
 local busyUntil: { [Player]: number } = {}
@@ -116,7 +121,8 @@ local function request(player: Player, kind: any, itemId: any, tier: any, confir
 	local ench = pool[level]
 	data.enchants[key] = { id = ench.id, level = level }
 
-	busyUntil[player] = os.clock() + SEQUENCE_TIME
+	local seqTime = sequenceTime(#hits, level)
+	busyUntil[player] = os.clock() + seqTime - 0.5
 	DataService.Push(player)
 	Remotes.Event("EnchantSequence"):FireClient(player, {
 		kind = kind,
@@ -131,11 +137,21 @@ local function request(player: Player, kind: any, itemId: any, tier: any, confir
 		oldLevel = old and old.level or nil,
 	})
 	-- elde tutuluyorsa parlama sahne bitince değişsin
-	task.delay(SEQUENCE_TIME - 1, function()
+	task.delay(seqTime - 1, function()
 		if player.Parent then
 			EnchantGlow.Refresh(player, data.enchants)
 		end
 	end)
+	-- çok nadir sonuç: sahne bitince tüm sunucuya duyuru
+	if level >= ANNOUNCE_LEVEL then
+		local tier = Enchants.Tiers[level]
+		task.delay(seqTime, function()
+			local text = string.format("✦ %s enchanted %s (%s)!", player.DisplayName, ench.displayName, tier.name)
+			for _, p in Players:GetPlayers() do
+				DataService.Notify(p, text, tier.color)
+			end
+		end)
+	end
 	return true, "ok"
 end
 

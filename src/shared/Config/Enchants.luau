@@ -153,6 +153,40 @@ function Enchants.LevelOdds(luck: number, minLevel: number?): { number }
 	return w
 end
 
+-- Çekiçte tam k şanslı vuruş gelme olasılığı (k = 0..3). İlk ıskada zincir biter (EnchantService.rollHits).
+function Enchants.HammerOdds(): { [number]: number }
+	local c = Enchants.Hammer.chances
+	local res = {}
+	local reach = 1 -- buraya kadar hepsi şanslı gelme olasılığı
+	for k = 0, #c do
+		if k < #c then
+			res[k] = reach * (1 - c[k + 1])
+			reach *= c[k + 1]
+		else
+			res[k] = reach
+		end
+	end
+	return res
+end
+
+-- Bir masada her seviyenin GERÇEK olasılığı (0..1), çekiç bonusu dahil.
+-- Server'ın çekilişiyle (EnchantService.request) birebir aynı hesap; arayüz bunu gösterir.
+function Enchants.EffectiveOdds(stationLuck: number): { number }
+	local eff = {}
+	for i = 1, #Enchants.Tiers do
+		eff[i] = 0
+	end
+	local all = #Enchants.Hammer.chances
+	for k, pk in Enchants.HammerOdds() do
+		local minLevel = if k >= all then Enchants.Hammer.minLevelAt3 else nil
+		local o = Enchants.LevelOdds(stationLuck * Enchants.Hammer.mult[k], minLevel)
+		for i, p in o do
+			eff[i] += pk * p
+		end
+	end
+	return eff
+end
+
 -- Seviye çek (rng: Random)
 function Enchants.RollLevel(rng: Random, luck: number, minLevel: number?): number
 	local odds = Enchants.LevelOdds(luck, minLevel)
