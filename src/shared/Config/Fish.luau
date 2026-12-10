@@ -3,7 +3,7 @@
 -- island: koleksiyon kitabında hangi ada sekmesinde görünür (1 = başlangıç denizi, 2 = Mermaid Island)
 -- order: o adanın sayfasındaki sırası
 -- sell: Fish Market satış fiyatı ($) · perMinute: havuzda tutulunca dakikalık gelir ($/dk)
--- ocean: hangi okyanusta çıkar · spots: "Near" | "Mid" | "Far" (açık denizde merkeze uzaklık)
+-- ocean: hangi okyanusta çıkar · spots: "Near" | "Mid" | "Far" (açık denizde merkeze uzaklık) | "Hole" (4. ada: eritilmiş buz deliği)
 -- retired = true: artık tutulamaz ve kitapta görünmez (eski kayıtlarda kalan balıklar için duruyor)
 -- look: 3D model (shared/FishModelBuilder.luau). Alanlar:
 --   kind: "fish" (varsayılan) | "puffer" | "lionfish" | "seahorse" | "ray" | "jelly" | "eel" | "octopus" | "squid" | "angler" | "billfish" | "shark"
@@ -50,6 +50,10 @@ export type FishDef = {
 local ALL = { "Near", "Mid", "Far" }
 local MIDFAR = { "Mid", "Far" }
 local FAR = { "Far" }
+-- 4. ada: "Hole" = eritilmiş buz deliği (Config/Frost)
+local HOLE = { "Hole" }
+local HOLEALL = { "Near", "Mid", "Far", "Hole" }
+local HOLEMIDFAR = { "Mid", "Far", "Hole" }
 local C = Color3.fromRGB
 
 local Fish: { [string]: FishDef } = {
@@ -179,6 +183,78 @@ local Fish: { [string]: FishDef } = {
 		ocean = "Coral", island = 2, order = 10, spots = FAR,
 		look = { kind = "fish", shape = "Deep", length = 2.8, body = C(255, 188, 20), belly = C(255, 222, 90), fin = C(255, 200, 50),
 			accent = C(255, 240, 160), tail = "fan", dorsal = "fancy", pattern = "patches", reflect = 0.2, metal = true, glow = true },
+	},
+
+	------------------------------------------------------------------------------------------
+	-- 4. ada: Frostbite Fjord (ocean "Frost"). Açık su: Near / Mid / Far.
+	-- "Hole" = sadece eritilmiş buz deliklerinde (Config/Frost, server/Frost/FrostService). Deliklerde Common yok
+	-- ve şans çarpanı (Frost.Hole.Luck) var: daha nadir, daha değerli balıklar.
+	------------------------------------------------------------------------------------------
+	IceCod = {
+		displayName = "Ice Cod", rarity = "Common", sell = 32, perMinute = 7,
+		ocean = "Frost", island = 4, order = 1, spots = ALL,
+		look = { kind = "fish", shape = "Normal", length = 2.4, body = C(150, 175, 190), belly = C(235, 242, 248), fin = C(120, 145, 165),
+			accent = C(90, 110, 130), tail = "fan", dorsal = "soft", pattern = "speckle", extras = { "Whiskers" }, reflect = 0.2 },
+	},
+	FrostHerring = {
+		displayName = "Frost Herring", rarity = "Common", sell = 40, perMinute = 9,
+		ocean = "Frost", island = 4, order = 2, spots = ALL,
+		look = { kind = "fish", shape = "Slim", length = 1.9, body = C(90, 150, 200), belly = C(240, 248, 255), fin = C(170, 210, 235),
+			accent = C(200, 235, 255), tail = "fork", dorsal = "soft", pattern = "lines", reflect = 0.45 },
+	},
+	ArcticChar = {
+		displayName = "Arctic Char", rarity = "Uncommon", sell = 95, perMinute = 22,
+		ocean = "Frost", island = 4, order = 3, spots = HOLEALL,
+		look = { kind = "fish", shape = "Torpedo", length = 2.7, body = C(70, 95, 120), belly = C(240, 120, 70), fin = C(235, 110, 70),
+			accent = C(255, 220, 200), tail = "fork", dorsal = "soft", pattern = "spots", extras = { "FinTips" } },
+	},
+	GlacierPuffer = {
+		displayName = "Glacier Puffer", rarity = "Uncommon", sell = 120, perMinute = 28,
+		ocean = "Frost", island = 4, order = 4, spots = ALL,
+		look = { kind = "puffer", length = 1.9, body = C(200, 230, 245), belly = C(245, 250, 255), fin = C(150, 200, 230),
+			accent = C(110, 170, 210) },
+	},
+	AuroraJelly = {
+		displayName = "Aurora Jelly", rarity = "Rare", sell = 380, perMinute = 90,
+		ocean = "Frost", island = 4, order = 5, spots = HOLEMIDFAR,
+		look = { kind = "jelly", length = 2.6, body = C(110, 255, 190), belly = C(140, 200, 255), fin = C(190, 140, 255),
+			accent = C(255, 140, 220), glow = true },
+	},
+	IcefinSquid = {
+		displayName = "Icefin Squid", rarity = "Rare", sell = 450, perMinute = 105,
+		ocean = "Frost", island = 4, order = 6, spots = HOLEMIDFAR,
+		look = { kind = "squid", length = 3.0, body = C(220, 235, 250), belly = C(250, 252, 255), fin = C(140, 200, 240),
+			accent = C(80, 160, 230), glow = true },
+	},
+	CrystalEel = {
+		displayName = "Crystal Eel", rarity = "Rare", sell = 560, perMinute = 130,
+		ocean = "Frost", island = 4, order = 7, spots = HOLE,
+		look = { kind = "eel", length = 4.4, body = C(160, 225, 255), belly = C(235, 250, 255), fin = C(120, 200, 250),
+			accent = C(60, 140, 220), reflect = 0.4, glow = true },
+	},
+	NarwhalMarlin = {
+		displayName = "Narwhal Marlin", rarity = "Epic", sell = 1600, perMinute = 400,
+		ocean = "Frost", island = 4, order = 8, spots = FAR,
+		look = { kind = "billfish", length = 5.0, body = C(120, 140, 160), belly = C(230, 236, 242), fin = C(90, 110, 130),
+			accent = C(240, 245, 250), reflect = 0.15, glow = true },
+	},
+	FrostShark = {
+		displayName = "Frost Shark", rarity = "Epic", sell = 1900, perMinute = 470,
+		ocean = "Frost", island = 4, order = 9, spots = FAR,
+		look = { kind = "shark", length = 5.2, body = C(170, 200, 220), belly = C(245, 250, 255), fin = C(130, 170, 200),
+			accent = C(210, 240, 255), glow = true },
+	},
+	GlacierAngler = {
+		displayName = "Glacier Angler", rarity = "Epic", sell = 2400, perMinute = 600,
+		ocean = "Frost", island = 4, order = 10, spots = HOLE,
+		look = { kind = "angler", length = 2.8, body = C(40, 60, 100), belly = C(70, 95, 140), fin = C(90, 130, 190),
+			accent = C(140, 230, 255), eye = C(200, 250, 255), glow = true },
+	},
+	FrostcrownSalmon = {
+		displayName = "Frostcrown Salmon", rarity = "Legendary", sell = 9000, perMinute = 2200,
+		ocean = "Frost", island = 4, order = 11, spots = HOLE,
+		look = { kind = "fish", shape = "Torpedo", length = 3.4, body = C(190, 230, 255), belly = C(250, 252, 255), fin = C(130, 200, 255),
+			accent = C(255, 255, 255), tail = "fork", dorsal = "fancy", pattern = "speckle", reflect = 0.5, metal = true, glow = true },
 	},
 
 	------------------------------------------------------------------------------------------

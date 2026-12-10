@@ -31,6 +31,7 @@ local ISLANDS = {
 	{ n = 1, name = "Warm Waters", icon = "🏝️" },
 	{ n = 2, name = "Mermaid Island", icon = "🧜" },
 	{ n = 3, name = "???", icon = "🔒", locked = true },
+	{ n = 4, name = "Frostbite Fjord", icon = "❄️" },
 }
 
 local gui, panel, grid, header, progressLbl, button

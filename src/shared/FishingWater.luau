@@ -7,6 +7,7 @@ local Config = script.Parent:WaitForChild("Config")
 local Cfg = require(Config:WaitForChild("Fishing"))
 local Atoll = require(Config:WaitForChild("Atoll"))
 local Swamp = require(Config:WaitForChild("Swamp"))
+local Frost = require(Config:WaitForChild("Frost"))
 
 local FishingWater = {}
 
@@ -23,7 +24,10 @@ end
 -- Okyanus ve bölge (Near / Mid / Far): merkeze uzaklığa göre
 function FishingWater.Classify(pos: Vector3): (string, string)
 	local ocean, center = "Warm", Vector3.zero
-	if Swamp.Contains(pos) then
+	if Frost.Contains(pos) then
+		-- 4. ada: kendi balıkları (Config/Fish, ocean "Frost"); bölgeler fiyordun merkezine göre
+		ocean, center = "Frost", Frost.Origin
+	elseif Swamp.Contains(pos) then
 		-- 3. ada: kendi balıkları eklenene kadar Mermaid Island (Coral) balıkları çıkar; bölgeler bataklık merkezine göre
 		ocean, center = "Coral", Swamp.Origin
 	elseif pos.X > Atoll.RegionMinX then

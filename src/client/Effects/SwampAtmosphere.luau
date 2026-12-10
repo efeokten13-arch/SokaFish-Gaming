@@ -12,9 +12,12 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Swamp = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Swamp"))
+-- 4. ada (Frostbite Fjord) da burada: soğuk mavi ışık, pus ve kar yağışı (Config/Frost.Atmosphere, Frost.Snow)
+local Frost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Frost"))
 
 local SwampAtmosphere = {}
 
+local zone = nil -- nil (normal) | "Swamp" | "Frost"
 local inSwamp = false
 local inHarbor = false -- başlangıç koyunun içi (sıcak ışık, az sis)
 local home -- oyun açılışındaki ışık ayarları
@@ -68,6 +71,60 @@ local function swampTarget(harbor)
 	}
 end
 
+local function frostTarget()
+	local A = Frost.Atmosphere
+	return {
+		lighting = {
+			ClockTime = A.ClockTime,
+			Brightness = A.Brightness,
+			Ambient = A.Ambient,
+			OutdoorAmbient = A.OutdoorAmbient,
+			ExposureCompensation = A.ExposureCompensation,
+		},
+		atm = { Density = A.atmDensity, Offset = A.atmOffset, Color = A.atmColor, Decay = A.atmDecay, Glare = A.atmGlare, Haze = A.atmHaze },
+		cc = { TintColor = A.ccTint, Saturation = A.ccSaturation, Contrast = A.ccContrast, Brightness = A.ccBrightness },
+		bloom = { Intensity = A.bloomIntensity, Threshold = A.bloomThreshold },
+	}
+end
+
+local function regionAt(pos)
+	if Frost.Contains(pos) then
+		return "Frost"
+	elseif Swamp.Contains(pos) then
+		return "Swamp"
+	end
+	return nil
+end
+
+-- kar yağışı: kameranın üstünde gezen görünmez kutudan düşen tanecikler (sadece bu oyuncunun ekranında)
+local snowPart, snowFx
+local function makeSnow()
+	snowPart = Instance.new("Part")
+	snowPart.Name = "FrostSnow"
+	snowPart.Anchored = true
+	snowPart.CanCollide = false
+	snowPart.CanQuery = false
+	snowPart.CanTouch = false
+	snowPart.Transparency = 1
+	snowPart.Size = Vector3.new(140, 1, 140)
+	snowFx = Instance.new("ParticleEmitter")
+	snowFx.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	snowFx.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+	snowFx.LightEmission = 0.3
+	snowFx.Size = NumberSequence.new(0.35)
+	snowFx.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.85, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	snowFx.Lifetime = NumberRange.new(6, 8)
+	snowFx.Speed = NumberRange.new(5, 8)
+	snowFx.EmissionDirection = Enum.NormalId.Bottom
+	snowFx.SpreadAngle = Vector2.new(12, 12)
+	snowFx.Acceleration = Vector3.new(1.5, 0, 0.8)
+	snowFx.RotSpeed = NumberRange.new(-40, 40)
+	snowFx.Rate = 180
+	snowFx.Enabled = false
+	snowFx.Parent = snowPart
+	snowPart.Parent = Workspace.CurrentCamera
+end
+
 local function apply(s)
 	TweenService:Create(Lighting, FADE, s.lighting):Play()
 	for key, class in { atm = "Atmosphere", cc = "ColorCorrectionEffect", bloom = "BloomEffect" } do
@@ -88,6 +145,7 @@ end
 
 function SwampAtmosphere.Init()
 	home = snapshot()
+	makeSnow()
 	for _, m in CollectionService:GetTagged("SwampSpin") do
 		track(m)
 	end
@@ -103,15 +161,23 @@ function SwampAtmosphere.Init()
 		if acc >= 0.5 then
 			acc = 0
 			local cam = Workspace.CurrentCamera
-			local now = cam ~= nil and Swamp.Contains(cam.CFrame.Position)
-			if now ~= inSwamp then
-				inSwamp = now
-				inHarbor = now and Swamp.InHarbor(cam.CFrame.Position)
-				if now then
+			local now = cam and regionAt(cam.CFrame.Position)
+			if now ~= zone then
+				if zone == nil then
 					home = snapshot() -- o anki ayarları sakla (ör. fırtına sonrası)
+				end
+				zone = now
+				inSwamp = now == "Swamp"
+				inHarbor = inSwamp and Swamp.InHarbor(cam.CFrame.Position)
+				if now == "Swamp" then
 					apply(swampTarget(inHarbor))
+				elseif now == "Frost" then
+					apply(frostTarget())
 				else
 					apply(home)
+				end
+				if snowFx then
+					snowFx.Enabled = now == "Frost" and Frost.Snow == true
 				end
 			elseif inSwamp then
 				local h = Swamp.InHarbor(cam.CFrame.Position)
@@ -119,6 +185,16 @@ function SwampAtmosphere.Init()
 					inHarbor = h
 					apply(swampTarget(h))
 				end
+			end
+		end
+		if zone == "Frost" and snowPart then
+			local cam = Workspace.CurrentCamera
+			if cam then
+				if snowPart.Parent ~= cam then
+					snowPart.Parent = cam
+				end
+				local p = cam.CFrame.Position + cam.CFrame.LookVector * 30
+				snowPart.CFrame = CFrame.new(p.X, cam.CFrame.Position.Y + 35, p.Z)
 			end
 		end
 		if inSwamp then

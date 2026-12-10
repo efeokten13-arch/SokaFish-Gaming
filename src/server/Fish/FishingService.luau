@@ -154,6 +154,11 @@ local function onCast(player: Player, spot: any)
 			Remotes.Event("FishingEnded"):FireClient(player, "far")
 			return
 		end
+		-- 4. ada: donmuş buz deliğine olta atılamaz (önce Fire in a Jar ile eritilmeli, Frost/FrostService)
+		if spot:GetAttribute("Frozen") == true then
+			Remotes.Event("FishingEnded"):FireClient(player, "invalid")
+			return
+		end
 		if distanceTo(player, spot) > Cfg.CastRange then
 			Remotes.Event("FishingEnded"):FireClient(player, "far")
 			return
@@ -185,6 +190,13 @@ local function onCast(player: Player, spot: any)
 	local spotType = spot:GetAttribute("SpotType") or "Near"
 	local ocean = spot:GetAttribute("Ocean") or "Warm"
 	local luck = FishService.GetLuck(data.rod, data.bait, spotType) * (if hotspot then Cfg.HotspotLuck else 1)
+	-- spot'un kendi şans çarpanı (ör. eritilmiş buz deliği: Config/Frost.Hole.Luck)
+	if hotspot then
+		local mult = spot:GetAttribute("LuckMult")
+		if type(mult) == "number" and mult > 0 then
+			luck *= mult
+		end
+	end
 	-- oltadaki enchant: Luck (fishLuck) şansı çarpar
 	local rodEnch = (data :: any).enchants and (data :: any).enchants["Rod:" .. data.rod]
 	local enchDef = rodEnch and Enchants.RodPool[rodEnch.level]

@@ -70,8 +70,8 @@ SeaMap.Islands = {
 		attribute = "Island3Unlocked", -- Mermaid Island kapı görevi bitince açılır (PracticeService)
 		lockedMessage = "Sink the enemy ship behind the Mermaid Island gate to unlock the Swamp!",
 		description = "A misty swamp archipelago. Ancient temples, cursed wrecks and pirate ships." },
-	{ id = "Frost", name = "Frostbite Fjord", x = 0.71, y = 0.66, level = 3, playerLevel = 28, image = "", theme = "ice", seed = 4,
-		description = "Freezing water between icy cliffs. Only sturdy boats survive." },
+	{ id = "Frost", name = "Frostbite Fjord", x = 0.71, y = 0.66, level = 3, playerLevel = 28, image = "", theme = "ice", seed = 4, travel = "Dest",
+		description = "Icy fjords and glacier islets. Melt the frozen ice holes with a Fire in a Jar for rare fish!" },
 	{ id = "Ashen", name = "Ashen Caldera", x = 0.88, y = 0.34, level = 4, playerLevel = 35, image = "", theme = "volcano", seed = 5,
 		description = "A burning volcano. Legendary fish swim in the hot sea." },
 }

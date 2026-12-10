@@ -128,6 +128,7 @@ function DataService.Payload(player: Player): any
 		level = data.level or 1,
 		xp = data.xp or 0,
 		xpNeed = Levels.NeedFor(data.level or 1),
+		fireJars = (data :: any).fireJars or 0, -- 4. ada: buz deliği eritme kavanozu (Frost/FrostService)
 	}
 end
 

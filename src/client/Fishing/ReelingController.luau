@@ -838,7 +838,8 @@ local function findNearestSpot(): BasePart?
 	end
 	local best, bestDist = nil, Cfg.CastRange
 	for _, p in folder:GetDescendants() do
-		if p:IsA("BasePart") then
+		-- donmuş buz deliği (4. ada) spot sayılmaz: önce Fire in a Jar ile eritilmeli
+		if p:IsA("BasePart") and p:GetAttribute("Frozen") ~= true then
 			local d = (p.Position - root.Position).Magnitude
 			if d <= bestDist then
 				best, bestDist = p, d
@@ -898,7 +899,7 @@ chooseCastTarget = function()
 	if folder then
 		local best, bestScore = nil, -math.huge
 		for _, p in folder:GetDescendants() do
-			if p:IsA("BasePart") then
+			if p:IsA("BasePart") and p:GetAttribute("Frozen") ~= true then
 				local off = Vector3.new(p.Position.X - root.Position.X, 0, p.Position.Z - root.Position.Z)
 				local dist = off.Magnitude
 				if dist <= Cfg.CastRange and dist > 1 then

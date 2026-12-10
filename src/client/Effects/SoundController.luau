@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Audio = require(Shared:WaitForChild("Config"):WaitForChild("Audio"))
 local Atoll = require(Shared:WaitForChild("Config"):WaitForChild("Atoll"))
 local Swamp = require(Shared:WaitForChild("Config"):WaitForChild("Swamp"))
+local Frost = require(Shared:WaitForChild("Config"):WaitForChild("Frost"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local SoundController = {}
@@ -82,6 +83,9 @@ end
 local function currentRegion(): string
 	local cam = Workspace.CurrentCamera
 	local pos = cam and cam.CFrame.Position or Vector3.zero
+	if Frost.Contains(pos) then
+		return "Frost"
+	end
 	if Swamp.Contains(pos) then
 		return "Swamp"
 	end

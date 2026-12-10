@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local Atoll = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Atoll"))
 local Swamp = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Swamp"))
+local Frost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Frost"))
 
 local RegionWater = {}
 
@@ -45,10 +46,10 @@ function RegionWater.Init()
 		acc = 0
 		local cam = Workspace.CurrentCamera
 		local pos = cam and cam.CFrame.Position or Vector3.zero
-		local now = if Swamp.Contains(pos) then "Swamp" elseif pos.X > Atoll.RegionMinX then "Coral" else "Warm"
+		local now = if Frost.Contains(pos) then "Frost" elseif Swamp.Contains(pos) then "Swamp" elseif pos.X > Atoll.RegionMinX then "Coral" else "Warm"
 		if now ~= region then
 			region = now
-			apply(if now == "Swamp" then Swamp.Water elseif now == "Coral" then Atoll.Water else home)
+			apply(if now == "Frost" then Frost.Water elseif now == "Swamp" then Swamp.Water elseif now == "Coral" then Atoll.Water else home)
 		end
 	end)
 end

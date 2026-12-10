@@ -10,6 +10,7 @@ local Fishing = {
 	OpenWater = {
 		Warm = { near = 600, mid = 1150 },
 		Coral = { near = 750, mid = 1250 },
+		Frost = { near = 600, mid = 1050 }, -- 4. ada (Config/Frost.Origin merkez)
 	},
 	HotspotLuck = 1.25, -- işaretli (renkli) spotlarda şans bonusu
 

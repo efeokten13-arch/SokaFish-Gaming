@@ -38,6 +38,11 @@ function Builder.Swamp(stage)
 	require(script.Swamp).Build(stage)
 end
 
+-- 4. ada: Frostbite Fjord (Buzul Fiyordu). stage: nil | "terrain" | "props" | "harbor" | "holes" | "markers"
+function Builder.Frost(stage)
+	require(script.Frost).Build(stage)
+end
+
 -- Ana adayı yeni kıyı çizgisine göre baştan kur (arazi + yapılar + bitkiler)
 function Builder.RebuildMainIsland()
 	local c = cfg()
