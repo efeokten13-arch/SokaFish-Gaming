@@ -126,6 +126,54 @@ local function makeSnow()
 	snowPart.Parent = Workspace.CurrentCamera
 end
 
+-- kuzey ışıkları (Frost.Aurora): kameranın kuzeyinde, yüksekte dalgalanan yarı saydam neon perdeler
+local auroraFolder
+local auroraParts = {} -- { part, band, index }
+local AURORA_SEGS = 16
+local function makeAurora()
+	local A = Frost.Aurora
+	if not A or not A.enabled then
+		return
+	end
+	auroraFolder = Instance.new("Folder")
+	auroraFolder.Name = "FrostAurora"
+	for b = 1, A.bands do
+		for i = 1, AURORA_SEGS do
+			local p = Instance.new("Part")
+			p.Name = "Aurora"
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Material = Enum.Material.Neon
+			p.Color = A.colors[((b - 1) % #A.colors) + 1]
+			p.Transparency = 0.7
+			p.Size = Vector3.new(A.width / AURORA_SEGS * 1.15, 170 - b * 30, 2)
+			p.Parent = auroraFolder
+			table.insert(auroraParts, { part = p, band = b, index = i })
+		end
+	end
+end
+
+local function updateAurora(t)
+	local A = Frost.Aurora
+	local cam = Workspace.CurrentCamera
+	if not auroraFolder or not cam then
+		return
+	end
+	local c = cam.CFrame.Position
+	local segW = A.width / AURORA_SEGS
+	for _, e in auroraParts do
+		local i, b = e.index, e.band
+		local x = c.X - A.width / 2 + (i - 0.5) * segW
+		local y = c.Y + A.height + b * 70 + math.sin(t * 0.25 + i * 0.45 + b * 1.7) * 45
+		local z = c.Z - A.distance - b * 60 + math.sin(t * 0.18 + i * 0.35 + b) * 110
+		e.part.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, math.sin(t * 0.1 + i) * 0.25, 0)
+		e.part.Transparency = 0.62 + 0.18 * (0.5 + 0.5 * math.sin(t * 0.6 + i * 0.8 + b * 2.1))
+	end
+end
+
 local function apply(s)
 	TweenService:Create(Lighting, FADE, s.lighting):Play()
 	for key, class in { atm = "Atmosphere", cc = "ColorCorrectionEffect", bloom = "BloomEffect" } do
@@ -147,6 +195,7 @@ end
 function SwampAtmosphere.Init()
 	home = snapshot()
 	makeSnow()
+	makeAurora()
 	for _, m in CollectionService:GetTagged("SwampSpin") do
 		track(m)
 	end
@@ -192,6 +241,18 @@ function SwampAtmosphere.Init()
 				snowFx.Enabled = want
 			end
 		end
+		-- kuzey ışıkları: Frost'ta ve mağaranın dışındayken
+		if auroraFolder then
+			local want = zone == "Frost" and Players.LocalPlayer:GetAttribute("InDungeon") ~= true
+			if want then
+				if auroraFolder.Parent ~= Workspace.CurrentCamera then
+					auroraFolder.Parent = Workspace.CurrentCamera
+				end
+				updateAurora(os.clock())
+			elseif auroraFolder.Parent then
+				auroraFolder.Parent = nil
+			end
+		end
 		if zone == "Frost" and snowPart then
 			local cam = Workspace.CurrentCamera
 			if cam then
@@ -202,7 +263,8 @@ function SwampAtmosphere.Init()
 				snowPart.CFrame = CFrame.new(p.X, cam.CFrame.Position.Y + 35, p.Z)
 			end
 		end
-		if inSwamp then
+		-- dönen süsler (Swamp: deniz feneri, girdap; Frost: deniz feneri)
+		if zone then
 			angle += dt
 			for m, base in spinners do
 				if m.Parent then

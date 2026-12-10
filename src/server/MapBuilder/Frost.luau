@@ -4,7 +4,7 @@
 -- Workspace.Frost (liman yapıları, buz deliklerinin görünüşü), Workspace.FishingSpots.Frost (buz delikleri = balık noktaları),
 -- Workspace.SeaMapDestinations.Frost / Frost_Boat.
 -- Studio command bar:  require(game.ServerScriptService.Server.MapBuilder).Frost(stage)
---   stage = nil (hepsi) | "terrain" | "props" | "harbor" | "holes" | "markers"
+--   stage = nil (hepsi) | "terrain" | "props" | "harbor" | "holes" | "graveyard" | "markers" | "cave"
 -- Buz deliklerinin eritilmesi ve Fire in a Jar satışı: server/Frost/FrostService.luau
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -544,6 +544,8 @@ function Frost.Harbor(root)
 		local x, z = H.x + math.cos(a) * d, H.z + math.sin(a) * d
 		local nearPier = math.abs(x - P.x) < 26 and z < H.spawn[2] + 20
 		local nearStuff = (x - J[1]) ^ 2 + (z - J[2]) ^ 2 < 24 ^ 2 or (x - H.fire[1]) ^ 2 + (z - H.fire[2]) ^ 2 < 20 ^ 2
+			or (x - H.market[1]) ^ 2 + (z - H.market[2]) ^ 2 < 26 ^ 2 or (x - H.lighthouse[1]) ^ 2 + (z - H.lighthouse[2]) ^ 2 < 16 ^ 2
+			or (x - H.waterfall[1]) ^ 2 + (z - H.waterfall[2]) ^ 2 < 26 ^ 2
 		for _, c in H.cabins do
 			if (x - c[1]) ^ 2 + (z - c[2]) ^ 2 < 22 ^ 2 then
 				nearStuff = true
@@ -568,6 +570,386 @@ function Frost.Harbor(root)
 	local tip = Util.part(h, "HoleTipSign", Vector3.new(10, 3.4, 0.4), CFrame.new(W(P.x - 9, H.deckY + 3, P.z0 - 4)) * CFrame.Angles(0, math.rad(25), 0), PLANK, Enum.Material.WoodPlanks)
 	Util.sign(tip, Enum.NormalId.Front, "Melt the frozen ice holes on the glacier islets with a Fire in a Jar. Rare fish live below!", Color3.fromRGB(255, 244, 214))
 	Util.pole(h, "TipPost", O.X + P.x - 9, O.Z + P.z0 - 4, gyH - 1, H.deckY + 1.4, 0.6, DARK, Enum.Material.Wood)
+
+	-- balık pazarı, deniz feneri, donmuş şelale, fıçılar
+	Frost.HarborExtras(h)
+end
+
+-- =====================================================================================
+-- LİMAN EKLERİ: balık pazarı, deniz feneri, donmuş şelale, fıçılar
+-- =====================================================================================
+
+-- balık satma tezgâhı: "FishMarket" tag'li model; SellService SellCounter'ın önüne "SELL FISH" plakası koyar
+local function fishMarket(parent, H)
+	local M = H.market
+	local y = gy(M[1], M[2])
+	local m = Instance.new("Model")
+	m.Name = "FrostFishMarket"
+	-- SellService plakayı tezgâhın platform kenarına bakan tarafına koyar: model dünya eksenine hizalı olmalı
+	local base = CFrame.new(W(M[1], y, M[2]))
+	Util.part(m, "Platform", Vector3.new(24, 1, 16), base * CFrame.new(0, 0.5, 0), PLANK, Enum.Material.WoodPlanks)
+	local counter = Util.part(m, "SellCounter", Vector3.new(12, 3.6, 3), base * CFrame.new(0, 2.8, -4.5), Color3.fromRGB(96, 120, 150), Enum.Material.WoodPlanks)
+	Util.part(m, "CounterTop", Vector3.new(12.6, 0.4, 3.6), base * CFrame.new(0, 4.8, -4.5), DARK, Enum.Material.Wood)
+	Util.part(m, "CounterSnow", Vector3.new(12, 0.25, 1), base * CFrame.new(0, 5.1, -5.6), SNOWCOL, Enum.Material.Snow).CanCollide = false
+	-- tezgâhtaki buzlu balık sandıkları
+	for k = -1, 1 do
+		local crate = Util.part(m, "FishCrate", Vector3.new(3, 1, 2), base * CFrame.new(k * 3.6, 5.5, -4.3), PLANK, Enum.Material.Wood)
+		crate.CanCollide = false
+		for f = 0, 2 do
+			local fish = Util.ball(m, "Fish", Vector3.new(1.8, 0.5, 0.5), base * CFrame.new(k * 3.6 + (f - 1) * 0.8, 6.1, -4.3) * CFrame.Angles(0, math.rad(80 + f * 8), 0), Color3.fromRGB(150, 175, 195), Enum.Material.SmoothPlastic)
+			fish.CanCollide = false
+		end
+		local ice = Util.part(m, "CrushedIce", Vector3.new(2.6, 0.3, 1.6), base * CFrame.new(k * 3.6, 5.95, -4.3), ICECOL, Enum.Material.Ice)
+		ice.CanCollide = false
+	end
+	-- direkler + çatı
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			Util.part(m, "Post", Vector3.new(0.8, 10, 0.8), base * CFrame.new(sx * 11, 5.5, sz * 7), DARK, Enum.Material.Wood)
+		end
+	end
+	local roof = Util.part(m, "Roof", Vector3.new(25, 0.8, 17), base * CFrame.new(0, 10.8, 0) * CFrame.Angles(math.rad(6), 0, 0), Color3.fromRGB(60, 90, 130), Enum.Material.WoodPlanks)
+	Util.part(m, "RoofSnow", Vector3.new(25, 0.6, 17), roof.CFrame * CFrame.new(0, 0.7, 0), SNOWCOL, Enum.Material.Snow)
+	local sign = Util.part(m, "Sign", Vector3.new(12, 2.4, 0.4), base * CFrame.new(0, 9.2, -7.4), DARK, Enum.Material.Wood)
+	Util.sign(sign, Enum.NormalId.Front, "🐟 FISH MARKET", Color3.fromRGB(255, 220, 120))
+	Util.sign(sign, Enum.NormalId.Back, "🐟 FISH MARKET", Color3.fromRGB(255, 220, 120))
+	-- asılı balıklar (kurutma ipi)
+	for k = -3, 3 do
+		local fish = Util.ball(m, "HangingFish", Vector3.new(0.6, 2, 0.5), base * CFrame.new(k * 2.6, 8.2, 6.5), Color3.fromRGB(170, 140, 110), Enum.Material.SmoothPlastic)
+		fish.CanCollide = false
+	end
+	Util.beam(m, "Line", W(M[1] - 10, y + 9.4, M[2] + 6.5), W(M[1] + 10, y + 9.4, M[2] + 6.5), 0.15, 0.15, DARK, Enum.Material.Fabric).CanCollide = false
+	lantern(m, W(M[1] - 13, y, M[2] - 8))
+	lantern(m, W(M[1] + 13, y, M[2] - 8))
+	m.PrimaryPart = counter
+	CollectionService:AddTag(m, "FishMarket")
+	m.Parent = parent
+	return m
+end
+
+-- deniz feneri: kırmızı-beyaz kule, dönen ışık (client SwampAtmosphere "SwampSpin" tag'li modelleri döndürür)
+local function lighthouse(parent, H)
+	local L = H.lighthouse
+	local y = gy(L[1], L[2])
+	local m = Instance.new("Model")
+	m.Name = "Lighthouse"
+	local p = W(L[1], y, L[2])
+	Util.cyl(m, "Base", 4, 14, CFrame.new(p + Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(110, 112, 118), Enum.Material.Cobblestone)
+	local h0 = 4
+	for k = 0, 5 do
+		local seg = 6
+		local d = 10 - k * 0.6
+		Util.cyl(m, "Tower", seg, d, CFrame.new(p + Vector3.new(0, h0 + seg / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2), if k % 2 == 0 then Color3.fromRGB(200, 50, 45) else Color3.fromRGB(245, 245, 240), Enum.Material.SmoothPlastic)
+		h0 += seg
+	end
+	Util.cyl(m, "Gallery", 1, 11, CFrame.new(p + Vector3.new(0, h0 + 0.5, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(50, 50, 56), Enum.Material.Metal)
+	local glass = Util.cyl(m, "LampRoom", 6, 6.5, CFrame.new(p + Vector3.new(0, h0 + 4, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(255, 240, 200), Enum.Material.Glass)
+	glass.Transparency = 0.4
+	local roof = Util.ball(m, "Roof", Vector3.new(8, 5, 8), CFrame.new(p + Vector3.new(0, h0 + 8, 0)), Color3.fromRGB(200, 50, 45), Enum.Material.SmoothPlastic)
+	Util.part(m, "RoofSnow", Vector3.new(4, 1.2, 4), roof.CFrame * CFrame.new(0, 2.4, 0), SNOWCOL, Enum.Material.Snow).CanCollide = false
+	-- dönen ışık
+	local beacon = Instance.new("Model")
+	beacon.Name = "Beacon"
+	local core = Util.part(beacon, "Core", Vector3.new(1.6, 1.6, 1.6), CFrame.new(p + Vector3.new(0, h0 + 4, 0)), Color3.fromRGB(255, 240, 180), Enum.Material.Neon)
+	core.CanCollide = false
+	for _, dir in { 1, -1 } do
+		local ray = Util.part(beacon, "Ray", Vector3.new(3, 3, 60), CFrame.new(p + Vector3.new(0, h0 + 4, dir * 31)), Color3.fromRGB(255, 245, 210), Enum.Material.Neon)
+		ray.Transparency = 0.88
+		ray.CanCollide = false
+		ray.CastShadow = false
+	end
+	local spot = Instance.new("SpotLight")
+	spot.Brightness = 6
+	spot.Range = 60
+	spot.Angle = 25
+	spot.Face = Enum.NormalId.Front
+	spot.Color = Color3.fromRGB(255, 240, 200)
+	spot.Parent = core
+	Util.light(core, 2, 20, Color3.fromRGB(255, 230, 170))
+	beacon.PrimaryPart = core
+	beacon:SetAttribute("SpinSpeed", 45)
+	CollectionService:AddTag(beacon, "SwampSpin")
+	beacon.Parent = m
+	m.Parent = parent
+	return m
+end
+
+-- donmuş şelale: kayalığın yüzünden aşağı inen buz perdesi, dibinde donmuş gölet
+local function frozenFall(parent, H, rng)
+	local F = H.waterfall
+	local x, z, w = F[1], F[2], F[3]
+	local base = gy(x, z - 14)
+	local top = math.max(gy(x, z + 30), base + 26)
+	local m = Instance.new("Model")
+	m.Name = "FrozenWaterfall"
+	local n = math.floor(w / 3.5)
+	for k = 0, n - 1 do
+		local px = x - w / 2 + (k + 0.5) * (w / n) + rng:NextNumber(-0.6, 0.6)
+		local h = top - base + rng:NextNumber(-4, 2)
+		local slab = Util.part(m, "IceCurtain", Vector3.new(w / n + 0.8, h, rng:NextNumber(2.5, 4.5)), CFrame.new(W(px, base + h / 2, z + rng:NextNumber(-1.2, 1.2))) * CFrame.Angles(rng:NextNumber(-0.08, 0.02), 0, rng:NextNumber(-0.04, 0.04)), ICECOL:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.35)), Enum.Material.Ice)
+		slab.Transparency = rng:NextNumber(0.05, 0.25)
+		slab.Reflectance = 0.15
+		-- buz sarkıtları
+		for _ = 1, 2 do
+			local il = rng:NextNumber(3, 7)
+			local ic = Util.part(m, "Icicle", Vector3.new(0.9, il, 0.9), CFrame.new(W(px + rng:NextNumber(-1, 1), base + h * rng:NextNumber(0.35, 0.8) - il / 2, z - 2.4)) * CFrame.Angles(0, math.rad(45), 0), ICECOL, Enum.Material.Glass)
+			ic.Transparency = 0.25
+			ic.CanCollide = false
+		end
+	end
+	local pool = Util.cyl(m, "FrozenPool", 0.8, w + 6, CFrame.new(W(x, base + 0.3, z - 8)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(160, 215, 240), Enum.Material.Ice)
+	pool.Transparency = 0.1
+	pool.Reflectance = 0.25
+	for _ = 1, 6 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local r = (w + 6) / 2 + 1
+		local mound = Util.ball(m, "SnowMound", Vector3.new(6, 2.4, 5), CFrame.new(W(x + math.cos(a) * r, base + 0.6, z - 8 + math.sin(a) * r * 0.6)), SNOWCOL, Enum.Material.Snow)
+		mound.CanCollide = false
+	end
+	-- buzun arkasında hafif mavi parıltı
+	local glow = Util.part(m, "Glow", Vector3.new(1, 1, 1), CFrame.new(W(x, base + (top - base) * 0.4, z + 3)), ICECOL, Enum.Material.Neon)
+	glow.Transparency = 1
+	glow.CanCollide = false
+	Util.light(glow, 1.5, 30, Color3.fromRGB(150, 210, 255))
+	m.Parent = parent
+	return m
+end
+
+local function barrels(parent, pos, rng, n)
+	for k = 1, n do
+		local b = Util.cyl(parent, "Barrel", 3, 2.4, CFrame.new(pos + Vector3.new(rng:NextNumber(-3, 3), 1.5, rng:NextNumber(-3, 3))) * CFrame.Angles(0, rng:NextNumber(0, 3), math.pi / 2), PLANK, Enum.Material.Wood)
+		if k == 1 then
+			Util.part(parent, "BarrelSnow", Vector3.new(1.8, 0.3, 1.8), b.CFrame * CFrame.new(1.55, 0, 0), SNOWCOL, Enum.Material.Snow).CanCollide = false
+		end
+	end
+end
+
+function Frost.HarborExtras(h)
+	local H = C.Harbor
+	local rng = Random.new(9101)
+	fishMarket(h, H)
+	lighthouse(h, H)
+	frozenFall(h, H, rng)
+	barrels(h, W(H.pier.x + 12, gy(H.pier.x + 12, H.pier.z0 + 10), H.pier.z0 + 10), rng, 4)
+	barrels(h, W(H.market[1] + 16, gy(H.market[1] + 16, H.market[2]), H.market[2]), rng, 3)
+end
+
+-- =====================================================================================
+-- BALİNA MEZARLIĞI
+-- =====================================================================================
+local BONE = Color3.fromRGB(232, 224, 202)
+local BONE_DARK = Color3.fromRGB(196, 186, 160)
+
+function Frost.GraveyardTerrain()
+	local G = C.Graveyard
+	land(G.x, G.z, G.r, G.height, SNOW, SLATE, ROCK, 1.2)
+	local rng = Random.new(6601)
+	-- toprak / kaya lekeleri ve kenarlarda kayalık tümsekler
+	for _ = 1, 10 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = math.sqrt(rng:NextNumber()) * G.r * 0.85
+		Terrain:FillCylinder(CFrame.new(O.X + G.x + math.cos(a) * d, G.height - 1, O.Z + G.z + math.sin(a) * d), 2.4, rng:NextNumber(10, 22), if rng:NextNumber() < 0.5 then GROUND else SLATE)
+	end
+	for _ = 1, 6 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = G.r * rng:NextNumber(0.8, 1.0)
+		local s = rng:NextNumber(10, 18)
+		ball(G.x + math.cos(a) * d, G.height + s * 0.2, G.z + math.sin(a) * d, s, if rng:NextNumber() < 0.6 then ROCK else SNOW)
+	end
+	task.wait()
+end
+
+-- dev balina iskeleti: omurga, kaburgalar (kemerler), kafatası ve çene kemikleri, kuyruk
+local function whale(parent, cx, cz, yaw, len, rng)
+	local m = Instance.new("Model")
+	m.Name = "WhaleSkeleton"
+	local g = gy(cx, cz)
+	local base = CFrame.new(W(cx, g, cz)) * CFrame.Angles(0, math.rad(yaw), 0)
+	local s = len / 96
+	local n = math.floor(len / 4)
+	-- omurga: kafadan (+Z) kuyruğa (-Z), ortası kabarık, yer yer gömülü
+	local spine = {}
+	for i = 0, n do
+		local u = i / n
+		local z = len / 2 - 6 * s - u * (len - 6 * s)
+		local y = (1.5 + 7 * math.sin(math.pi * math.min(1, u * 1.3))) * s
+		local size = (1 - u * 0.6)
+		table.insert(spine, { z = z, y = y, size = size, u = u })
+		local v = Util.part(m, "Vertebra", Vector3.new(3.4 * size * s + 0.8, 2.6 * size * s + 0.6, 2.4 * s + 0.4), base * CFrame.new(0, y, z) * CFrame.Angles(rng:NextNumber(-0.1, 0.1), rng:NextNumber(-0.1, 0.1), rng:NextNumber(-0.15, 0.15)), BONE, Enum.Material.Marble)
+		v.CanCollide = true
+		-- dikenler
+		Util.part(m, "Spine", Vector3.new(0.6 * s + 0.2, 2.4 * size * s + 0.4, 0.8 * s + 0.2), v.CFrame * CFrame.new(0, (2.6 * size * s + 0.6) / 2 + 1 * s, 0), BONE_DARK, Enum.Material.Marble).CanCollide = false
+	end
+	-- kaburgalar: gövdenin ön yarısında, her iki yana kavisli kemer
+	for _, sp in spine do
+		if sp.u > 0.08 and sp.u < 0.62 and rng:NextNumber() < 0.85 then
+			local R = (14 - sp.u * 10) * s + 2
+			for _, side in { -1, 1 } do
+				local broken = rng:NextNumber() < 0.15
+				local segs = if broken then rng:NextInteger(2, 4) else 6
+				local prev
+				for k = 0, segs do
+					local a = math.rad(90 - k * 22) -- tepeden aşağı
+					local px = side * math.cos(a) * R * 0.9
+					local py = sp.y + math.sin(a) * R - R * 0.1
+					local pt = (base * CFrame.new(px, math.max(py, -1), sp.z)).Position
+					if prev then
+						local rib = Util.beam(m, "Rib", prev, pt, 0.9 * s + 0.3, 0.9 * s + 0.3, BONE, Enum.Material.Marble)
+						rib.CanCollide = true
+					end
+					prev = pt
+				end
+			end
+		end
+	end
+	-- kafatası (ön uç) ve çene kemikleri
+	local headZ = len / 2 + 2 * s
+	local skull = Util.part(m, "Skull", Vector3.new(9 * s + 1, 5 * s + 1, 16 * s + 2), base * CFrame.new(0, 3 * s, headZ) * CFrame.Angles(math.rad(-6), 0, 0), BONE, Enum.Material.Marble)
+	Util.wedge(m, "Snout", Vector3.new(8 * s + 1, 4 * s + 1, 12 * s + 1), skull.CFrame * CFrame.new(0, -0.2 * s, (16 * s + 2) / 2 + 6 * s) * CFrame.Angles(0, math.pi, 0), BONE, Enum.Material.Marble)
+	for _, sx in { -1, 1 } do
+		Util.ball(m, "EyeSocket", Vector3.new(2 * s + 0.4, 2 * s + 0.4, 2 * s + 0.4), skull.CFrame * CFrame.new(sx * (4.5 * s + 0.4), 0.8 * s, -2 * s), Color3.fromRGB(40, 36, 32), Enum.Material.SmoothPlastic).CanCollide = false
+		local j0 = (base * CFrame.new(sx * 3 * s, 0.4, headZ - 6 * s)).Position
+		local j1 = (base * CFrame.new(sx * 7 * s, 0.4, headZ + 22 * s)).Position
+		Util.beam(m, "Jaw", j0, j1, 1.6 * s + 0.4, 1.4 * s + 0.4, BONE_DARK, Enum.Material.Marble)
+	end
+	-- kuyruk yüzgeci kemikleri
+	local tail = spine[#spine]
+	for _, sx in { -1, 1 } do
+		local t0 = (base * CFrame.new(0, tail.y, tail.z)).Position
+		local t1 = (base * CFrame.new(sx * 10 * s, 0.6, tail.z - 6 * s)).Position
+		Util.beam(m, "Fluke", t0, t1, 1 * s + 0.3, 0.6 * s + 0.3, BONE_DARK, Enum.Material.Marble)
+	end
+	-- üstüne birikmiş kar
+	for _ = 1, math.floor(n / 3) do
+		local sp = spine[rng:NextInteger(1, #spine)]
+		Util.ball(m, "Snow", Vector3.new(4 * s + 1, 1, 3 * s + 1), base * CFrame.new(0, sp.y + 1.6 * s + 0.4, sp.z), SNOWCOL, Enum.Material.Snow).CanCollide = false
+	end
+	m.Parent = parent
+	return m
+end
+
+-- hazine sandığı (TreasureService "TreasureChest" tag'i ile ödül verir; Atoll'daki sandıkla aynı yapı)
+local function treasureChest(parent, x, z, yaw, tier)
+	local m = Instance.new("Model")
+	m.Name = "TreasureChest"
+	local g = gy(x, z)
+	local cf = CFrame.new(W(x, g, z)) * CFrame.Angles(0, math.rad(yaw or 0), 0)
+	local GOLDC = Color3.fromRGB(230, 180, 60)
+	local base = Util.part(m, "Base", Vector3.new(4.4, 2.4, 3), cf * CFrame.new(0, 1.2, 0), Color3.fromRGB(90, 110, 140), Enum.Material.WoodPlanks)
+	local lid = Util.part(m, "Lid", Vector3.new(4.5, 1.1, 3.1), cf * CFrame.new(0, 2.95, 0), Color3.fromRGB(100, 122, 155), Enum.Material.WoodPlanks)
+	for _, dx in { -1.6, 1.6 } do
+		Util.part(m, "Band", Vector3.new(0.35, 3.6, 3.2), cf * CFrame.new(dx, 1.85, 0), GOLDC, Enum.Material.Metal)
+	end
+	Util.part(m, "Lock", Vector3.new(0.8, 0.9, 0.3), cf * CFrame.new(0, 2.4, -1.65), GOLDC, Enum.Material.Metal)
+	local glow = Util.part(m, "Glow", Vector3.new(3.6, 0.2, 2.2), cf * CFrame.new(0, 2.45, 0), Color3.fromRGB(255, 220, 90), Enum.Material.Neon)
+	glow.Transparency = 1
+	Util.part(m, "LidSnow", Vector3.new(4, 0.3, 2.6), cf * CFrame.new(0, 3.6, 0), SNOWCOL, Enum.Material.Snow)
+	Util.light(base, 0.8, 14, Color3.fromRGB(255, 210, 110))
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") then
+			p.CanCollide = p == base
+		end
+	end
+	m.PrimaryPart = base
+	m:SetAttribute("Tier", tier or "Medium")
+	m:SetAttribute("LidClosed", lid.CFrame)
+	CollectionService:AddTag(m, "TreasureChest")
+	m.Parent = parent
+	return m
+end
+
+-- terk edilmiş balinacı kampı: çadır, ateş, zıpkın rafı, ters dönmüş kayık
+local function whalerCamp(parent, cx, cz, rng)
+	local m = Instance.new("Model")
+	m.Name = "WhalerCamp"
+	local g = gy(cx, cz)
+	local p = W(cx, g, cz)
+	-- çadır (iki eğik bez + arka)
+	local tcf = CFrame.new(p + Vector3.new(-10, 0, 4)) * CFrame.Angles(0, math.rad(20), 0)
+	for _, sx in { -1, 1 } do
+		Util.part(m, "Tent", Vector3.new(0.3, 8, 10), tcf * CFrame.new(sx * 2.6, 3.4, 0) * CFrame.Angles(0, 0, sx * math.rad(35)), Color3.fromRGB(170, 150, 120), Enum.Material.Fabric)
+	end
+	Util.part(m, "TentSnow", Vector3.new(2, 0.4, 10), tcf * CFrame.new(0, 6.8, 0), SNOWCOL, Enum.Material.Snow).CanCollide = false
+	campfire(m, p + Vector3.new(4, 0, 0))
+	-- zıpkın rafı
+	for k = 0, 3 do
+		local h0 = p + Vector3.new(12 + k * 1.4, 0, -6)
+		Util.rod(m, "Harpoon", h0 + Vector3.new(0, 0.5, 0), h0 + Vector3.new(0.4, 9, 1.2), 0.35, DARK, Enum.Material.Wood)
+		Util.part(m, "HarpoonTip", Vector3.new(0.5, 1.4, 0.5), CFrame.new(h0 + Vector3.new(0.42, 9.6, 1.3)), IRON, Enum.Material.Metal)
+	end
+	Util.beam(m, "Rack", p + Vector3.new(11.5, 6, -5.5), p + Vector3.new(17.5, 6, -5.5), 0.4, 0.4, DARK, Enum.Material.Wood)
+	-- ters dönmüş kayık
+	local bcf = CFrame.new(p + Vector3.new(-4, 1.4, -14)) * CFrame.Angles(0, math.rad(70), math.pi)
+	Util.part(m, "BoatHull", Vector3.new(4.5, 1.2, 14), bcf, PLANK, Enum.Material.WoodPlanks)
+	for _, sx in { -1, 1 } do
+		Util.part(m, "BoatSide", Vector3.new(0.5, 2.2, 13), bcf * CFrame.new(sx * 2.3, -1, 0), PLANK:Lerp(DARK, 0.3), Enum.Material.WoodPlanks)
+	end
+	Util.part(m, "BoatSnow", Vector3.new(3.6, 0.4, 12), bcf * CFrame.new(0, -0.9, 0), SNOWCOL, Enum.Material.Snow).CanCollide = false
+	barrels(m, p + Vector3.new(-14, 0, -4), rng, 3)
+	lantern(m, p + Vector3.new(0, 0, 10))
+	m.Parent = parent
+	return m
+end
+
+-- kemik totemi: üst üste omurlar + tepesinde küçük kafatası
+local function boneTotem(parent, x, z, rng)
+	local g = gy(x, z)
+	local y = g
+	for k = 1, 4 do
+		local s = 2.4 - k * 0.3
+		Util.part(parent, "TotemBone", Vector3.new(s, 1.6, s), CFrame.new(W(x, y + 0.8, z)) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), BONE, Enum.Material.Marble)
+		y += 1.6
+	end
+	Util.ball(parent, "TotemSkull", Vector3.new(2.2, 1.8, 2.6), CFrame.new(W(x, y + 0.9, z)), BONE, Enum.Material.Marble)
+	local flame = Util.part(parent, "TotemFlame", Vector3.new(0.5, 0.5, 0.5), CFrame.new(W(x, y + 2.4, z)), Color3.fromRGB(110, 190, 255), Enum.Material.Neon)
+	flame.CanCollide = false
+	local f = Instance.new("Fire")
+	f.Size = 2
+	f.Heat = 3
+	f.Color = Color3.fromRGB(110, 190, 255)
+	f.SecondaryColor = Color3.fromRGB(230, 245, 255)
+	f.Parent = flame
+	Util.light(flame, 1.2, 16, Color3.fromRGB(110, 190, 255))
+end
+
+function Frost.Graveyard(root)
+	local old = root:FindFirstChild("WhaleGraveyard")
+	if old then
+		old:Destroy()
+	end
+	local G = C.Graveyard
+	local m = Instance.new("Model")
+	m.Name = "WhaleGraveyard"
+	m.Parent = root
+	local rng = Random.new(6602)
+	for _, w in G.whales do
+		whale(m, w[1], w[2], w[3], w[4], rng)
+	end
+	whalerCamp(m, G.camp[1], G.camp[2], rng)
+	for _, c in G.chests do
+		treasureChest(m, c[1], c[2], c[3], c[4])
+	end
+	for _ = 1, 5 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = G.r * rng:NextNumber(0.55, 0.85)
+		boneTotem(m, G.x + math.cos(a) * d, G.z + math.sin(a) * d, rng)
+	end
+	-- dağınık kemikler ve kar altında kalmış kaburgalar
+	for _ = 1, 14 do
+		local a = rng:NextNumber(0, math.pi * 2)
+		local d = math.sqrt(rng:NextNumber()) * G.r * 0.9
+		local x, z = G.x + math.cos(a) * d, G.z + math.sin(a) * d
+		local y = gy(x, z)
+		local b = Util.part(m, "LooseBone", Vector3.new(rng:NextNumber(0.8, 1.4), rng:NextNumber(0.8, 1.4), rng:NextNumber(5, 12)), CFrame.new(W(x, y + 0.3, z)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 3), rng:NextNumber(-0.3, 0.3)), BONE_DARK, Enum.Material.Marble)
+		b.CanCollide = false
+	end
+	-- kumsalda (limana bakan güneydoğu kıyısı) tabela
+	local sx, sz = G.x + G.r * 0.62, G.z + G.r * 0.55
+	local sy = gy(sx, sz)
+	Util.pole(m, "SignPost", O.X + sx, O.Z + sz, sy - 1, sy + 7, 0.7, DARK, Enum.Material.Wood)
+	local sign = Util.part(m, "Sign", Vector3.new(10, 2.6, 0.4), CFrame.new(W(sx, sy + 6.4, sz)) * CFrame.Angles(0, math.rad(-40), 0), PLANK, Enum.Material.WoodPlanks)
+	Util.sign(sign, Enum.NormalId.Front, "☠ WHALE GRAVEYARD", Color3.fromRGB(230, 240, 255))
+	Util.sign(sign, Enum.NormalId.Back, "☠ WHALE GRAVEYARD", Color3.fromRGB(230, 240, 255))
 end
 
 -- Buz delikleri: FishingSpots.Frost içinde balık noktası (su diski), Workspace.Frost.IceHoles içinde görünüş (buz kapağı + kenar)
@@ -655,7 +1037,11 @@ function Frost.Build(stage)
 		Frost.Border()
 		Frost.HarborTerrain()
 		Frost.Islets()
+		Frost.GraveyardTerrain()
 		Frost.Scatter()
+	end
+	if stage == "graveyardterrain" then
+		Frost.GraveyardTerrain()
 	end
 	local root = Workspace:FindFirstChild("Frost")
 	if not root then
@@ -668,6 +1054,9 @@ function Frost.Build(stage)
 	end
 	if all or stage == "props" or stage == "holes" then
 		Frost.Holes(root)
+	end
+	if all or stage == "props" or stage == "graveyard" then
+		Frost.Graveyard(root)
 	end
 	if all or stage == "props" or stage == "markers" then
 		Frost.Destinations()

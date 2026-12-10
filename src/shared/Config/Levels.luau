@@ -29,7 +29,7 @@ end
 -- XP kaynakları
 Levels.FishXP = { Common = 5, Uncommon = 12, Rare = 30, Epic = 75, Legendary = 200 }
 Levels.FirstCatchMult = 3 -- bir tür ilk kez tutulunca (koleksiyon kitabına ilk giriş)
-Levels.EnemyXP = { SkeletonPirate = 20, Dreadhook = 400, BoneboundWraith = 400 }
+Levels.EnemyXP = { SkeletonPirate = 20, Dreadhook = 400, BoneboundWraith = 400, FrostSkeleton = 60, FrostWarden = 400 }
 Levels.EnemyDefaultXP = 20
 Levels.BossChestXP = { Normal = 40, Gold = 120, Legendary = 400 }
 Levels.TreasureChestXP = 40 -- adalardaki hazine sandıkları

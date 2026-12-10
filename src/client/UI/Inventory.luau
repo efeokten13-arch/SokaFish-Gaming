@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local CollectionService = game:GetService("CollectionService")
 
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -128,12 +129,19 @@ local function detectPlace()
 		return "none"
 	end
 	-- pazar: "SELL FISH" plakasının üstünde mi? (plakayı SellService koyar)
-	local market = Workspace:FindFirstChild("FishMarket")
-	for _, d in market and market:GetChildren() or {} do
-		if d.Name == "SellPad" and d:IsA("BasePart") then
-			local lp = d.CFrame:PointToObjectSpace(root.Position)
-			if math.abs(lp.X) < d.Size.X / 2 + 1.2 and math.abs(lp.Z) < d.Size.Z / 2 + 0.8 and lp.Y > -1 and lp.Y < 7 then
-				return "market"
+	-- ana pazar + "FishMarket" tag'li diğer pazarlar (4. ada limanı)
+	local markets = CollectionService:GetTagged("FishMarket")
+	local mainMarket = Workspace:FindFirstChild("FishMarket")
+	if mainMarket then
+		table.insert(markets, mainMarket)
+	end
+	for _, market in markets do
+		for _, d in market:GetChildren() do
+			if d.Name == "SellPad" and d:IsA("BasePart") then
+				local lp = d.CFrame:PointToObjectSpace(root.Position)
+				if math.abs(lp.X) < d.Size.X / 2 + 1.2 and math.abs(lp.Z) < d.Size.Z / 2 + 0.8 and lp.Y > -1 and lp.Y < 7 then
+					return "market"
+				end
 			end
 		end
 	end

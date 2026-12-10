@@ -10,6 +10,12 @@ local Enemies = {}
 -- 4. ada zindanı (Buz Mağarası) koordinatları Config/Dungeon'dan hesaplanır (aşağıda Islands.FrostCave)
 local DungeonCfg = require(script.Parent:WaitForChild("Dungeon"))
 local SwampCfg = require(script.Parent:WaitForChild("Swamp"))
+local FrostCfg = require(script.Parent:WaitForChild("Frost"))
+-- Config/Frost'taki (Frost.Origin'e göre) bir noktayı bu dosyanın düzenine (Swamp.Origin'e göre) çevirir
+local function frostXZ(x: number, z: number): { number }
+	return { FrostCfg.Origin.X + x - SwampCfg.Origin.X, FrostCfg.Origin.Z + z - SwampCfg.Origin.Z }
+end
+local GY = FrostCfg.Graveyard
 
 Enemies.Types = {
 	SkeletonPirate = {
@@ -135,6 +141,15 @@ Enemies.Types = {
 	},
 }
 
+-- 4. ada (Balina Mezarlığı): buzla kaplı iskelet korsan. SkeletonPirate'in hareketleri, daha güçlü (level 28 bölgesi).
+Enemies.Types.FrostSkeleton = table.clone(Enemies.Types.SkeletonPirate)
+Enemies.Types.FrostSkeleton.level = 25
+Enemies.Types.FrostSkeleton.maxHealth = 180
+Enemies.Types.FrostSkeleton.damage = 22
+Enemies.Types.FrostSkeleton.chaseSpeed = 13
+Enemies.Types.FrostSkeleton.highlight = Color3.fromRGB(150, 215, 255)
+Enemies.Types.FrostSkeleton.respawn = { 40, 60 }
+
 -- BOSS (4. ada, Buz Mağarası): buz zırhlı kaptan. Dreadhook'un modeli ve saldırıları, daha güçlü; buz mavisi parlar.
 -- Yenenler periyi kurtarır (server/Frost/DungeonService).
 Enemies.Types.FrostWarden = {
@@ -200,6 +215,14 @@ Enemies.DespawnRadius = 600
 Enemies.DespawnDelay = 20
 
 Enemies.Islands = {
+	-- 4. ada: Balina Mezarlığı (Config/Frost.Graveyard). Buz iskeletleri kemiklerin arasında ve balinacı kampında dolaşır.
+	WhaleGraveyard = {
+		center = frostXZ(GY.x, GY.z),
+		zones = {
+			{ name = "WhaleBones", kind = "ground", type = "FrostSkeleton", count = 4, center = frostXZ(GY.x - 20, GY.z + 10), radius = 70 },
+			{ name = "WhaleCamp", kind = "ground", type = "FrostSkeleton", count = 2, center = frostXZ(GY.camp[1], GY.camp[2]), radius = 22 },
+		},
+	},
 	-- 4. ada: Buz Mağarası boss arenası (Config/Dungeon). Koordinatlar Swamp.Origin'e göre olmalı, o yüzden hesaplanır.
 	FrostCave = {
 		center = {

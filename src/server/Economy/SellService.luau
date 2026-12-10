@@ -2,6 +2,7 @@
 -- Balık pazarı: tezgahların önündeki SELL FISH plakasına basınca client çantayı açar; satış buradan (SellFish).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local CollectionService = game:GetService("CollectionService")
 local Fish = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Fish"))
 local DataService = require(script.Parent.Parent.Data.DataService)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes"))
@@ -37,17 +38,33 @@ local function sellAll(player: Player)
 	DataService.Push(player)
 end
 
+-- Tüm balık pazarları: ana adadaki Workspace.FishMarket + "FishMarket" tag'li modeller (ör. 4. adanın limanı)
+local function markets(): { Instance }
+	local list = {}
+	local main = Workspace:FindFirstChild("FishMarket")
+	if main then
+		table.insert(list, main)
+	end
+	for _, m in CollectionService:GetTagged("FishMarket") do
+		if m ~= main then
+			table.insert(list, m)
+		end
+	end
+	return list
+end
+
 -- Oyuncu balık pazarının (bir SellCounter'ın) yakınında mı?
 local SELL_RANGE = 45
 function SellService.NearMarket(player: Player): boolean
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local market = Workspace:FindFirstChild("FishMarket")
-	if not root or not market then
+	if not root then
 		return false
 	end
-	for _, d in market:GetDescendants() do
-		if d.Name == "SellCounter" and d:IsA("BasePart") and (d.Position - root.Position).Magnitude < SELL_RANGE then
-			return true
+	for _, market in markets() do
+		for _, d in market:GetDescendants() do
+			if d.Name == "SellCounter" and d:IsA("BasePart") and (d.Position - root.Position).Magnitude < SELL_RANGE then
+				return true
+			end
 		end
 	end
 	return false
@@ -105,7 +122,7 @@ local function hook(counter: Instance)
 	if old then
 		old:Destroy()
 	end
-	local market = counter:FindFirstAncestor("FishMarket") or counter.Parent
+	local market = counter:FindFirstAncestor("FishMarket") or counter.Parent :: Instance
 	local platform = market and market:FindFirstChild("Platform") :: BasePart?
 	-- plaka tezgahın platform kenarına bakan tarafında
 	local center = if platform then platform.Position else counter.Position
@@ -166,6 +183,17 @@ end
 -- Kıyıdaki balık pazarı (Workspace.FishMarket): ada tarafında ve iskele tarafında birer SellCounter
 function SellService.Init()
 	Remotes.Event("SellFish").OnServerEvent:Connect(sellSelected)
+	-- "FishMarket" tag'li diğer pazarlar (4. ada limanı: MapBuilder/Frost)
+	local function hookTagged(m: Instance)
+		for _, d in m:GetDescendants() do
+			hook(d)
+		end
+		m.DescendantAdded:Connect(hook)
+	end
+	for _, m in CollectionService:GetTagged("FishMarket") do
+		hookTagged(m)
+	end
+	CollectionService:GetInstanceAddedSignal("FishMarket"):Connect(hookTagged)
 	task.spawn(function()
 		local market = Workspace:WaitForChild("FishMarket", 60)
 		if not market then

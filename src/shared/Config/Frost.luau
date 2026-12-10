@@ -32,7 +32,10 @@ local Frost = {
 		pier = { x = 0, z0 = 1010, z1 = 860, w = 12 }, -- iskele: z0 karada, z1 denizde
 		boat = { -26, 880 }, -- oyuncunun teknesi: iskelenin sol yanı
 		deckY = 6.5,
-		cabins = { { -95, 1215, 20 }, { 92, 1230, -15 }, { -140, 1130, 50 } }, -- { x, z, yön (derece) }
+		cabins = { { -95, 1215, 20 }, { 92, 1230, -15 }, { -140, 1130, 50 }, { 140, 1150, -55 }, { -40, 1275, 5 } }, -- { x, z, yön (derece) }
+		market = { -62, 1080, 25 }, -- balık satma tezgâhı { x, z, yön } (SellService, "FishMarket" tag'i)
+		lighthouse = { 150, 1090 }, -- deniz feneri (düzlüğün doğu ucu)
+		waterfall = { -70, 1360, 28 }, -- donmuş şelale: arkadaki kayalığın yüzü { x, z, genişlik }
 		fire = { 0, 1105 },
 		jarStall = { 58, 1110, -30 }, -- Fire in a Jar tezgâhı { x, z, yön }
 	},
@@ -43,7 +46,7 @@ local Frost = {
 		{ -380, -720, 95, 2 },
 		{ 320, -520, 130, 3 },
 		{ 920, -180, 105, 2 },
-		{ -1000, 380, 85, 1 },
+		{ -1150, 150, 85, 1 },
 		{ 720, 520, 100, 2 },
 		{ -330, 260, 90, 2 },
 		{ 1100, -650, 80, 1 },
@@ -51,9 +54,20 @@ local Frost = {
 	},
 	IsletHeight = 4.5, -- adacık tepesinin su üstündeki yüksekliği (delikler bu düzlükte)
 
-	-- 3) Buzdağları (denizde yüzen) { x, z, boy } ve kaya kuleleri { x, z, grup yarıçapı }
+	-- 3) Balina Mezarlığı (batı): dev balina iskeletleri, terk edilmiş balinacı kampı, hazine sandıkları, buz iskeletleri
+	--    (düşmanlar: Config/Enemies Islands.WhaleGraveyard)
+	Graveyard = {
+		x = -750, z = 500, r = 170, height = 5,
+		-- balina iskeletleri: { x, z, yön (derece), boy }
+		whales = { { -780, 450, 25, 96 }, { -690, 590, -60, 72 }, { -860, 590, 140, 54 } },
+		camp = { -650, 410 }, -- balinacı kampı (çadır, ateş, zıpkınlar)
+		-- hazine sandıkları: { x, z, yön, Tier } (TreasureService; Tier = Config/Treasure)
+		chests = { { -800, 452, 20, "Large" }, { -700, 610, -60, "Medium" }, { -640, 420, 0, "Medium" } },
+	},
+
+	-- 4) Buzdağları (denizde yüzen) { x, z, boy } ve kaya kuleleri { x, z, grup yarıçapı }
 	Icebergs = {
-		{ -600, 650, 26 }, { 480, 760, 20 }, { -1350, -300, 34 }, { 1450, 150, 30 }, { -150, -1100, 40 },
+		{ -450, 840, 26 }, { 480, 760, 20 }, { -1350, -300, 34 }, { 1450, 150, 30 }, { -150, -1100, 40 },
 		{ 650, -1000, 28 }, { -850, -850, 24 }, { 950, 700, 22 }, { -1100, 780, 30 }, { 200, 300, 14 },
 		{ -700, 120, 16 }, { 560, 120, 18 },
 	},
@@ -82,7 +96,7 @@ local Frost = {
 		waveSpeed = 6,
 	},
 	Atmosphere = {
-		ClockTime = 15.2, -- alçak kış güneşi
+		ClockTime = 17.4, -- alacakaranlık: alçak kış güneşi, gökte kuzey ışıkları görünsün
 		Brightness = 2.6,
 		Ambient = Color3.fromRGB(118, 132, 158),
 		OutdoorAmbient = Color3.fromRGB(150, 166, 192),
@@ -101,6 +115,15 @@ local Frost = {
 		bloomThreshold = 1.2,
 	},
 	Snow = true, -- bölgedeyken kar yağar (client)
+	-- Kuzey ışıkları (aurora): bölgedeyken gökyüzünde dalgalanan perdeler (client/Effects/SwampAtmosphere)
+	Aurora = {
+		enabled = true,
+		distance = 1100, -- oyuncudan uzaklık (kuzeyde). Atmosfer pusu uzağı soldurur; görünmezse küçült
+		height = 420, -- perdelerin ortası (oyuncunun üstünde)
+		width = 2400, -- toplam genişlik
+		bands = 3, -- üst üste kaç perde
+		colors = { Color3.fromRGB(90, 255, 170), Color3.fromRGB(80, 210, 255), Color3.fromRGB(190, 120, 255) },
+	},
 
 	-- Bölge sınırı: X > MinX ise oyuncu Buzul Fiyordunda (Mermaid Island atolü X ~9400'de biter)
 	Region = { MinX = 11000 },
