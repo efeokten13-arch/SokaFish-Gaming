@@ -153,6 +153,35 @@ function Enchants.LevelOdds(luck: number, minLevel: number?): { number }
 	return w
 end
 
+-- Örs sahnesinin zamanlaması (sn). Client (UI/EnchantUI) oynatır, server (EnchantService) aynı süreyi bekler.
+-- intro / perHit, Effects/EnchantScene'deki SEQ_INTRO / SEQ_HIT ile aynı olmalı.
+Enchants.Timing = {
+	intro = 1.2, -- eşya örse gelir
+	perHit = 1.45, -- her çekiç vuruşu
+	pause = 0.4, -- vuruşlardan sonra kısa bekleme
+	rollerBase = 2.0, -- makara süresi = rollerBase + rollerPerLevel × seviye (nadir sonuç = biraz daha uzun gerilim)
+	rollerPerLevel = 0.2,
+	landPause = 0.6, -- makara durduktan sonra
+	-- sonuç gösterisi: Common/Uncommon kısa, Rare/Epic orta, Legendary ve üstü gösterişli
+	reveal = { 1.6, 1.6, 2.6, 2.6, 4.0, 4.0, 4.0 },
+	fadeOut = 0.35,
+}
+
+function Enchants.RollerTime(level: number): number
+	local T = Enchants.Timing
+	return T.rollerBase + T.rollerPerLevel * level
+end
+
+function Enchants.RevealTime(level: number): number
+	return Enchants.Timing.reveal[level] or 2.6
+end
+
+-- Bütün sahnenin süresi (hitCount = yapılan vuruş sayısı, ıska dahil)
+function Enchants.SequenceTime(hitCount: number, level: number): number
+	local T = Enchants.Timing
+	return T.intro + hitCount * T.perHit + T.pause + Enchants.RollerTime(level) + T.landPause + Enchants.RevealTime(level) + T.fadeOut
+end
+
 -- Çekiçte tam k şanslı vuruş gelme olasılığı (k = 0..3). İlk ıskada zincir biter (EnchantService.rollHits).
 function Enchants.HammerOdds(): { [number]: number }
 	local c = Enchants.Hammer.chances

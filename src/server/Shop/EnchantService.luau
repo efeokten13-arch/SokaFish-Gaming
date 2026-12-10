@@ -26,10 +26,10 @@ local SwordService = require(Server.Combat.SwordService)
 local EnchantService = {}
 
 local MAX_DISTANCE = 30 -- örse bu kadar yakın olmalı
--- Örs sahnesinin süresi (client/UI/EnchantUI ile aynı zamanlama): giriş + vuruşlar + makara + sonuç kartı.
+-- Örs sahnesinin süresi: Config/Enchants.Timing (client da aynısını oynatır).
 -- Bu süre bitmeden yeni enchant yok; parlama ve sunucu duyurusu sahne bitince.
 local function sequenceTime(hitCount: number, level: number): number
-	return 1.2 + hitCount * 1.45 + 0.4 + (2.2 + 0.25 * level) + 0.7 + 4.3
+	return Enchants.SequenceTime(hitCount, level)
 end
 local ANNOUNCE_LEVEL = 6 -- bu seviye ve üstü (Mythic, Secret) herkese duyurulur
 

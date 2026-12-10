@@ -20,6 +20,7 @@ local RodModelBuilder = require(Shared:WaitForChild("RodModelBuilder"))
 local EnchantScene = require(script.Parent.Parent.Effects.EnchantScene)
 local SoundController = require(script.Parent.Parent.Effects.SoundController)
 local Audio = require(Config:WaitForChild("Audio"))
+local EnchantVisual = require(script.Parent:WaitForChild("EnchantVisual"))
 
 local player = Players.LocalPlayer
 
@@ -201,7 +202,17 @@ local function setPreview(kind: string, id: string?)
 	local e = enchantOf(kind, id)
 	local tier = e and Enchants.Tiers[e.level]
 	refs.itemGlow.ImageColor3 = tier and tier.color or Color3.fromRGB(120, 140, 170)
-	refs.itemGlow.ImageTransparency = tier and 0.35 or 0.8
+	refs.itemGlow.ImageTransparency = tier and 0.6 or 0.8
+	-- enchant'lı eşyanın arkasında temasına özel animasyonlu amblem (alev, buz, duman...)
+	if refs.emblem then
+		refs.emblem:Destroy()
+		refs.emblem = nil
+	end
+	vp.ZIndex = 2
+	if e then
+		local style, color = EnchantVisual.Style(kind, id, e.level)
+		refs.emblem = EnchantVisual.Emblem(vp.Parent, style, color, e.level, 1)
+	end
 end
 
 -- ---------- yenile ----------
@@ -268,6 +279,7 @@ local function popText(text: string, color: Color3, big: boolean)
 		TextStrokeTransparency = 0.2,
 		TextStrokeColor3 = Color3.fromRGB(20, 10, 30),
 		TextScaled = false,
+		ZIndex = 50,
 	})
 	local sc = new("UIScale", { Scale = 0.3 }, l)
 	TweenService:Create(sc, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -331,8 +343,9 @@ local function cineStart(stationLuck: number)
 		table.insert(bars, b)
 	end
 	local hud = new("Frame", {
+		-- alttaki dümen çubuğunun (Hotbar) üstünde kalsın
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.91, -10),
+		Position = UDim2.new(0.5, 0, 0.72, 0),
 		Size = UDim2.fromOffset(330, 104),
 		BackgroundTransparency = 1,
 		ZIndex = 31,
@@ -407,23 +420,26 @@ local function cineEnd()
 	end)
 end
 
--- Nadirlik makarası: seviye kutuları kayar, yavaşlar, sonuçta durur (bazen bir üst seviyenin hemen önünde)
-local TILE = 120
+-- Nadirlik makarası: kutularda o eşyanın enchant'ları (3D eşya + temaya özel animasyonlu amblem + isim).
+-- Kayar, yavaşlar, sonuçta durur; hep bir üst seviyenin hemen önünde ("az kalsın").
+local TILE_W, TILE_H = 128, 150
+local BOX_W, BOX_H = 700, 170
 local function roller(result, odds: { number }, done: () -> ())
 	local level = result.level
 	local rng = Random.new()
+	local pool = Enchants.PoolForItem(result.kind, result.itemId, Swords) or {}
 	local box = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.42),
-		Size = UDim2.fromOffset(600, 96),
-		BackgroundColor3 = BG,
-		BackgroundTransparency = 0.1,
+		Size = UDim2.fromOffset(BOX_W, BOX_H),
+		BackgroundColor3 = Color3.fromRGB(16, 20, 28),
+		BackgroundTransparency = 0.05,
 		ClipsDescendants = true,
 		ZIndex = 35,
 	}, gui)
-	corner(box, 14)
+	corner(box, 16)
 	local boxStroke = stroke(box, GOLD, 3)
-	local strip = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, TILE * 60, 1, 0), ZIndex = 35 }, box)
+	local strip = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, TILE_W * 40, 1, 0), ZIndex = 35 }, box)
 
 	-- görsel çeşitlilik: olasılıklar karekökle yumuşatılır (nadirler makarada biraz daha sık görünür)
 	local w, sum = {}, 0
@@ -442,38 +458,66 @@ local function roller(result, odds: { number }, done: () -> ())
 		return 1
 	end
 
-	local N = 44 -- sonuç kutusu
+	-- 3D eşya bir kez kurulur, kutulara kopyalanır
+	local template = EnchantVisual.BuildItem(result.kind, result.itemId)
+	local N = 28 -- sonuç kutusu
 	local tiles = {}
 	for k = 1, N + 4 do
-		local tier = if k == N then level elseif k == N + 1 and level < #Enchants.Tiers then level + 1 else randomTier()
-		local t = Enchants.Tiers[tier]
+		local lv = if k == N then level elseif k == N + 1 and level < #Enchants.Tiers then level + 1 else randomTier()
+		local t = Enchants.Tiers[lv]
+		local def = pool[lv]
 		local tile = new("Frame", {
-			Position = UDim2.fromOffset((k - 1) * TILE, 8),
-			Size = UDim2.fromOffset(TILE - 8, 80),
+			Position = UDim2.fromOffset((k - 1) * TILE_W, 10),
+			Size = UDim2.fromOffset(TILE_W - 10, TILE_H),
 			BackgroundColor3 = CARD,
 			ZIndex = 36,
 		}, strip)
-		corner(tile, 10)
-		stroke(tile, t.color, 3)
-		label(tile, t.name, 17, t.color, Enum.Font.FredokaOne, { Size = UDim2.fromScale(1, 1), ZIndex = 37 })
+		corner(tile, 12)
+		stroke(tile, t.color, if lv >= 3 then 3 else 2)
+		new("UIGradient", { Color = ColorSequence.new(t.color:Lerp(CARD, 0.55), CARD), Rotation = 90 }, tile)
+		local stage = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 96), ZIndex = 37 }, tile)
+		local style, color = EnchantVisual.Style(result.kind, result.itemId, lv)
+		EnchantVisual.Emblem(stage, style, color, lv, 37)
+		EnchantVisual.ItemViewport(stage, template and template:Clone(), 38)
+		label(tile, def and def.displayName or t.name, 15, TEXT, Enum.Font.FredokaOne, {
+			Size = UDim2.new(1, -8, 0, 22),
+			Position = UDim2.fromOffset(4, 100),
+			ZIndex = 39,
+			TextScaled = true,
+			TextStrokeTransparency = 0.5,
+		})
+		label(tile, t.name, 12, t.color, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 124), ZIndex = 39 })
 		tiles[k] = tile
 	end
+	if template then
+		template:Destroy()
+	end
+	-- ortadaki işaret: ince çizgi + üst ve alt ok
 	new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.new(0, 4, 1, 0),
+		Size = UDim2.new(0, 3, 1, 0),
 		BackgroundColor3 = GOLD,
+		BackgroundTransparency = 0.2,
 		BorderSizePixel = 0,
-		ZIndex = 38,
+		ZIndex = 40,
 	}, box)
+	for _, bottom in { false, true } do
+		label(box, if bottom then "▲" else "▼", 22, GOLD, Enum.Font.GothamBold, {
+			AnchorPoint = Vector2.new(0.5, if bottom then 1 else 0),
+			Position = UDim2.fromScale(0.5, if bottom then 1 else 0),
+			Size = UDim2.fromOffset(30, 22),
+			ZIndex = 41,
+		})
+	end
 
-	-- k. kutunun ortası makaranın ortasına (300 px) gelsin
+	-- k. kutunun ortası makaranın ortasına gelsin
 	local function xFor(k: number): number
-		return 300 - ((k - 1) * TILE + (TILE - 8) / 2)
+		return BOX_W / 2 - ((k - 1) * TILE_W + (TILE_W - 10) / 2)
 	end
 	local startX = xFor(3)
 	local endX = xFor(N) + rng:NextNumber(-30, 30)
-	local dur = 2.2 + 0.25 * level -- nadir sonuç = biraz daha uzun gerilim
+	local dur = Enchants.RollerTime(level)
 	strip.Position = UDim2.fromOffset(startX, 0)
 	local t0 = os.clock()
 	local lastTile = 0
@@ -482,7 +526,7 @@ local function roller(result, odds: { number }, done: () -> ())
 		local a = math.clamp((os.clock() - t0) / dur, 0, 1)
 		local x = startX + (endX - startX) * (1 - (1 - a) ^ 4) -- hızlı başla, yavaşça dur
 		strip.Position = UDim2.fromOffset(x, 0)
-		local center = math.floor((300 - x) / TILE) + 1
+		local center = math.floor((BOX_W / 2 - x) / TILE_W) + 1
 		if center ~= lastTile then
 			lastTile = center
 			sfx(Audio.UIClick, 0.25, 0.9 + 0.4 * a)
@@ -492,12 +536,10 @@ local function roller(result, odds: { number }, done: () -> ())
 			local t = Enchants.Tiers[level]
 			sfx(Audio.RewardPop, 0.7, 1)
 			boxStroke.Color = t.color
-			local win = tiles[N]
-			win.BackgroundColor3 = t.color:Lerp(CARD, 0.55)
-			local sc = new("UIScale", { Scale = 1 }, win)
-			TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1.12 }):Play()
+			local sc = new("UIScale", { Scale = 1 }, tiles[N])
+			TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1.1 }):Play()
 			screenFlash(t.color, 0.12 + 0.25 * (level / #Enchants.Tiers), 0.5)
-			task.delay(0.7, function()
+			task.delay(Enchants.Timing.landPause, function()
 				box:Destroy()
 				done()
 			end)
@@ -505,94 +547,157 @@ local function roller(result, odds: { number }, done: () -> ())
 	end)
 end
 
+-- Sonuç gösterisi, üç kademe (süreler Config/Enchants.Timing.reveal):
+--   Common / Uncommon : kısa kart
+--   Rare / Epic       : renkli patlama, dünyada ışık sütunu, eşya kartta döner
+--   Legendary +       : ekran kararır, dönen ışık hüzmeleri, kart küçükten patlayarak büyür, kamera sarsılır
 local function reveal(result, done)
-	local item = EnchantScene.Item()
+	local level = result.level
+	local tier = Enchants.Tiers[level]
+	local strength = level / #Enchants.Tiers
+	local grade = if level <= 2 then 1 elseif level <= 4 then 2 else 3
+	local dur = Enchants.RevealTime(level)
+	local style, color = EnchantVisual.Style(result.kind, result.itemId, level)
 	local top = EnchantScene.AnvilTop()
-	local tier = Enchants.Tiers[result.level]
-	local strength = result.level / #Enchants.Tiers
-	-- nadirliğe göre büyüyen kutlama: renkli parlama, Legendary ve üstünde sarsıntı
-	screenFlash(tier.color, 0.2 + 0.5 * strength, 0.6 + strength)
-	if result.level >= 5 and seqCam and seqCF then
-		shakeCamera(seqCam, seqCF, 0.3 + 0.5 * strength)
+	local trash = {}
+
+	screenFlash(tier.color, ({ 0.15, 0.35, 0.7 })[grade], ({ 0.4, 0.6, 1.0 })[grade])
+	if grade == 3 and seqCam and seqCF then
+		shakeCamera(seqCam, seqCF, 0.4 + 0.4 * strength)
 	end
 
-	-- ışık sütunu
-	local beam = new("Part", {
-		Name = "EnchantColumn",
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		CastShadow = false,
-		Material = Enum.Material.Neon,
-		Color = tier.color,
-		Transparency = 0.35,
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(14 + 20 * strength, 0.2, 0.2),
-		CFrame = CFrame.new(top + Vector3.new(0, (14 + 20 * strength) / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-	}, Workspace)
-	TweenService:Create(beam, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(beam.Size.X, 1.6 + 2.5 * strength, 1.6 + 2.5 * strength),
-	}):Play()
-	local light = new("PointLight", { Color = tier.color, Range = 20 + 20 * strength, Brightness = 4 + 4 * strength }, beam)
-	local att = new("Attachment", { WorldPosition = top + Vector3.new(0, 1.2, 0) }, Workspace.Terrain)
-	local burst = new("ParticleEmitter", {
-		Texture = "rbxasset://textures/particles/sparkles_main.dds",
-		Color = ColorSequence.new(tier.color, Color3.new(1, 1, 1)),
-		LightEmission = 1,
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) }),
-		Lifetime = NumberRange.new(0.8, 1.6),
-		Speed = NumberRange.new(8, 18 + 10 * strength),
-		SpreadAngle = Vector2.new(180, 180),
-		Drag = 2,
-		Rate = 0,
-	}, att)
-	burst:Emit(math.floor(60 + 200 * strength))
-	if item then
-		for _, d in item:GetDescendants() do
-			if d:IsA("BasePart") then
-				local l2 = new("PointLight", { Color = tier.color, Range = 8, Brightness = 3 }, d)
-				break
-			end
-		end
+	-- dünyada: ışık sütunu + parıltı patlaması (Rare ve üstü)
+	local beam
+	if grade >= 2 then
+		local h = 14 + 20 * strength
+		beam = new("Part", {
+			Name = "EnchantColumn",
+			Anchored = true,
+			CanCollide = false,
+			CanQuery = false,
+			CastShadow = false,
+			Material = Enum.Material.Neon,
+			Color = tier.color,
+			Transparency = 0.35,
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(h, 0.2, 0.2),
+			CFrame = CFrame.new(top + Vector3.new(0, h / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		}, Workspace)
+		TweenService:Create(beam, TweenInfo.new(0.5, Enum.EasingStyle.Quad), { Size = Vector3.new(h, 1.6 + 2.5 * strength, 1.6 + 2.5 * strength) }):Play()
+		new("PointLight", { Color = tier.color, Range = 20 + 20 * strength, Brightness = 4 + 4 * strength }, beam)
+		local att = new("Attachment", { WorldPosition = top + Vector3.new(0, 1.2, 0) }, Workspace.Terrain)
+		local burst = new("ParticleEmitter", {
+			Texture = "rbxasset://textures/particles/sparkles_main.dds",
+			Color = ColorSequence.new(tier.color, Color3.new(1, 1, 1)),
+			LightEmission = 1,
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) }),
+			Lifetime = NumberRange.new(0.8, 1.6),
+			Speed = NumberRange.new(8, 18 + 10 * strength),
+			SpreadAngle = Vector2.new(180, 180),
+			Drag = 2,
+			Rate = 0,
+		}, att)
+		burst:Emit(math.floor(60 + 200 * strength))
+		table.insert(trash, att)
 	end
-	local s = new("Sound", { SoundId = REVEAL_SOUND, Volume = 0.35 + 0.4 * strength }, gui)
-	s:Play()
-	task.delay(3.2, function()
-		TweenService:Create(s, TweenInfo.new(0.8), { Volume = 0 }):Play()
-		task.delay(0.9, function()
-			s:Destroy()
-		end)
+
+	-- Legendary +: ekran kararır, arkada dönen ışık hüzmeleri
+	local dark, rays
+	if grade == 3 then
+		dark = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 41 }, gui)
+		TweenService:Create(dark, TweenInfo.new(0.3), { BackgroundTransparency = 0.35 }):Play()
+		rays = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.45),
+			Size = UDim2.fromOffset(1000, 1000),
+			BackgroundTransparency = 1,
+			ZIndex = 42,
+		}, gui)
+		for i = 1, 12 do
+			local r = new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.new(0, 30, 1, 0),
+				Rotation = i * 15,
+				BackgroundColor3 = tier.color,
+				BackgroundTransparency = 0.45,
+				BorderSizePixel = 0,
+				ZIndex = 42,
+			}, rays)
+			new("UIGradient", {
+				Rotation = 90,
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(0.5, 0.1),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+			}, r)
+		end
+		table.insert(trash, dark)
+		table.insert(trash, rays)
+	end
+
+	-- kart: amblem + dönen 3D eşya + isim
+	local W = ({ 300, 360, 420 })[grade]
+	local card = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.47),
+		Size = UDim2.fromOffset(W, W + 70),
+		BackgroundColor3 = BG,
+		BackgroundTransparency = 0.08,
+		ZIndex = 43,
+	}, gui)
+	corner(card, 18)
+	stroke(card, tier.color, if grade == 3 then 5 else 3)
+	new("UIGradient", { Color = ColorSequence.new(tier.color:Lerp(BG, 0.55), BG), Rotation = 90 }, card)
+	table.insert(trash, card)
+	local stage = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, W - 40), ZIndex = 44 }, card)
+	EnchantVisual.Emblem(stage, style, color, level, 44)
+	local model = EnchantVisual.BuildItem(result.kind, result.itemId)
+	EnchantVisual.ItemViewport(stage, model, 45)
+	label(card, string.upper(tier.name), 22, tier.color, Enum.Font.FredokaOne, { Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 1, -100), ZIndex = 46, TextStrokeTransparency = 0.5 })
+	label(card, result.displayName, 32, TEXT, Enum.Font.FredokaOne, {
+		Size = UDim2.new(1, -24, 0, 36),
+		Position = UDim2.new(0, 12, 1, -74),
+		ZIndex = 46,
+		TextScaled = true,
+		TextStrokeTransparency = 0.4,
+	})
+	local sub = "1 in " .. fmt(tier.oneIn) .. "  ·  " .. itemName(result.kind, result.itemId)
+	if (result.mult or 1) > 1 then
+		sub ..= "  ·  Hammer x" .. result.mult
+	end
+	label(card, sub, 14, GOLD, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -32), ZIndex = 46 })
+
+	local sc = new("UIScale", { Scale = if grade == 3 then 0.15 else 0.5 }, card)
+	TweenService:Create(sc, TweenInfo.new(if grade == 3 then 0.6 else 0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	sfx(REVEAL_SOUND, 0.3 + 0.2 * grade, 1)
+
+	-- eşya döner (Legendary + daha hızlı), hüzmeler döner
+	local conn = RunService.RenderStepped:Connect(function(dt)
+		if model and model.Parent then
+			model:PivotTo(CFrame.Angles(0, dt * (if grade == 3 then 2.2 else 1.2), 0) * model:GetPivot())
+		end
+		if rays then
+			rays.Rotation += dt * 20
+		end
 	end)
 
-	-- yazı kartı
-	local card = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.1),
-		Size = UDim2.fromOffset(560, 170),
-		BackgroundColor3 = BG,
-		BackgroundTransparency = 0.15,
-	}, gui)
-	corner(card, 14)
-	stroke(card, tier.color, 3)
-	label(card, string.upper(tier.name), 26, tier.color, Enum.Font.FredokaOne, { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 12) })
-	label(card, result.displayName, 44, TEXT, Enum.Font.FredokaOne, { Size = UDim2.new(1, 0, 0, 54), Position = UDim2.fromOffset(0, 46), TextStrokeTransparency = 0.4 })
-	local sub = "1 in " .. fmt(tier.oneIn)
-	if result.mult > 1 then
-		sub ..= "   ·   Hammer luck x" .. result.mult
-	end
-	label(card, sub, 20, GOLD, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 26), Position = UDim2.fromOffset(0, 106) })
-	label(card, itemName(result.kind, result.itemId), 16, MUTED, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 136) })
-	local sc = new("UIScale", { Scale = 0.4 }, card)
-	TweenService:Create(sc, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-
-	task.delay(3.6, function()
-		TweenService:Create(beam, TweenInfo.new(0.6), { Transparency = 1, Size = Vector3.new(beam.Size.X, 0.1, 0.1) }):Play()
-		TweenService:Create(light, TweenInfo.new(0.6), { Brightness = 0 }):Play()
-		TweenService:Create(sc, TweenInfo.new(0.3), { Scale = 0 }):Play()
-		task.delay(0.7, function()
-			beam:Destroy()
-			att:Destroy()
-			card:Destroy()
+	task.delay(dur, function()
+		conn:Disconnect()
+		local fade = Enchants.Timing.fadeOut
+		TweenService:Create(sc, TweenInfo.new(fade), { Scale = 0 }):Play()
+		if dark then
+			TweenService:Create(dark, TweenInfo.new(fade), { BackgroundTransparency = 1 }):Play()
+		end
+		if beam then
+			TweenService:Create(beam, TweenInfo.new(fade), { Transparency = 1 }):Play()
+			table.insert(trash, beam)
+		end
+		task.delay(fade, function()
+			for _, x in trash do
+				x:Destroy()
+			end
 			done()
 		end)
 	end)
@@ -629,7 +734,7 @@ local function playSequence(result)
 			shakeCamera(cam, camCF, 0.08)
 		end
 	end, function()
-		task.wait(0.4)
+		task.wait(Enchants.Timing.pause)
 		roller(result, Enchants.EffectiveOdds(stationLuck), function()
 			reveal(result, function()
 				cineEnd()
@@ -855,7 +960,8 @@ local function build()
 		-- isim | yüzde (renkli) | 1 in X (küçük, gri)
 		local name = label(oddsBox, "", 14, TEXT, Enum.Font.GothamBold, { TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.fromOffset(98, 22), Position = UDim2.fromOffset(x, y), TextTruncate = Enum.TextTruncate.AtEnd })
 		local chance = label(oddsBox, "", 15, TEXT, Enum.Font.FredokaOne, { TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.fromOffset(58, 22), Position = UDim2.fromOffset(x + 98, y) })
-		local one = label(oddsBox, "", 10, MUTED, Enum.Font.Gotham, { TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.fromOffset(50, 22), Position = UDim2.fromOffset(x + 156, y) })
+		local one = label(oddsBox, "", 12, MUTED, Enum.Font.GothamMedium, { TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, TextScaled = true, Size = UDim2.fromOffset(56, 18), Position = UDim2.fromOffset(x + 154, y + 2) })
+		new("UITextSizeConstraint", { MaxTextSize = 12 }, one)
 		refs.odds[i] = { name = name, chance = chance, oneIn = one }
 	end
 
