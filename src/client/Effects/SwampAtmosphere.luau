@@ -5,6 +5,7 @@
 -- Ayrıca deniz fenerinin ışığını ve Lanetli Koy'daki girdap halkalarını döndürür (tag "SwampSpin", attribute SpinSpeed = derece/sn).
 -- Su rengi RegionWater'da.
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -176,15 +177,19 @@ function SwampAtmosphere.Init()
 				else
 					apply(home)
 				end
-				if snowFx then
-					snowFx.Enabled = now == "Frost" and Frost.Snow == true
-				end
 			elseif inSwamp then
 				local h = Swamp.InHarbor(cam.CFrame.Position)
 				if h ~= inHarbor then
 					inHarbor = h
 					apply(swampTarget(h))
 				end
+			end
+		end
+		-- kar: Frost bölgesinde ama mağara zindanının içinde değil (server attribute InDungeon)
+		if snowFx then
+			local want = zone == "Frost" and Frost.Snow == true and Players.LocalPlayer:GetAttribute("InDungeon") ~= true
+			if snowFx.Enabled ~= want then
+				snowFx.Enabled = want
 			end
 		end
 		if zone == "Frost" and snowPart then

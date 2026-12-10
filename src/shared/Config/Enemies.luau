@@ -7,6 +7,10 @@
 -- Limandan kuzeye bakınca: SAĞ ada = Karanlık Harabe (Ruin, kale), SOL ada = Yeşim Tapınağı (Jade).
 local Enemies = {}
 
+-- 4. ada zindanı (Buz Mağarası) koordinatları Config/Dungeon'dan hesaplanır (aşağıda Islands.FrostCave)
+local DungeonCfg = require(script.Parent:WaitForChild("Dungeon"))
+local SwampCfg = require(script.Parent:WaitForChild("Swamp"))
+
 Enemies.Types = {
 	SkeletonPirate = {
 		level = 1,
@@ -131,6 +135,52 @@ Enemies.Types = {
 	},
 }
 
+-- BOSS (4. ada, Buz Mağarası): buz zırhlı kaptan. Dreadhook'un modeli ve saldırıları, daha güçlü; buz mavisi parlar.
+-- Yenenler periyi kurtarır (server/Frost/DungeonService).
+Enemies.Types.FrostWarden = {
+	template = "Dreadhook",
+	boss = true,
+	displayName = "Frost Warden",
+	highlight = Color3.fromRGB(120, 210, 255), -- modelin üstüne buz mavisi parıltı (EnemyService)
+	level = 30,
+	maxHealth = 1200,
+	damage = 28,
+	attackCooldown = 0.8,
+	attackRange = 10,
+	standoff = 7,
+	windup = 0.5,
+	holdMin = 0.25,
+	holdMax = 0.7,
+	slam = 0.16,
+	recover = 0.65,
+	attackWalkSpeed = 3,
+	turnRate = 95,
+	slamReach = 12,
+	slamWidth = 9,
+	leap = {
+		damage = 32,
+		radius = 13,
+		windup = 0.55,
+		air = 0.95,
+		height = 14,
+		recover = 0.85,
+		cooldown = 7,
+		minRange = 14,
+		maxRange = 38,
+		everyNth = 3,
+	},
+	patrolSpeed = 7,
+	chaseSpeed = 15,
+	returnSpeed = 15,
+	aggroRange = 45,
+	loseRange = 70,
+	leash = 46, -- arenadan çıkmaz (arena 100 x 100)
+	keepInLeash = true,
+	pathfind = true,
+	respawn = { 120, 120 }, -- 2 dakika
+	chests = { Normal = 20, Gold = 50, Legendary = 30 },
+}
+
 -- Ada etkinleşme: bir oyuncu adanın merkezine bu kadar yakınsa o adanın düşmanları doğar / çalışır.
 -- Kimse kalmazsa (DespawnRadius dışında, DespawnDelay sn) düşmanlar kaldırılır (performans).
 -- Gecikme telafisi (sn): ağır vuruşta hasar kontrolü, kılıcın yere değmesinden bu kadar sonra yapılır
@@ -150,6 +200,28 @@ Enemies.DespawnRadius = 600
 Enemies.DespawnDelay = 20
 
 Enemies.Islands = {
+	-- 4. ada: Buz Mağarası boss arenası (Config/Dungeon). Koordinatlar Swamp.Origin'e göre olmalı, o yüzden hesaplanır.
+	FrostCave = {
+		center = {
+			DungeonCfg.Base.X + DungeonCfg.BossHome[1] - SwampCfg.Origin.X,
+			DungeonCfg.Base.Z + DungeonCfg.BossHome[2] - SwampCfg.Origin.Z,
+		},
+		zones = {
+			{
+				name = "FrostCaveBoss",
+				kind = "castle",
+				type = "FrostWarden",
+				points = {
+					{
+						DungeonCfg.Base.X + DungeonCfg.BossHome[1] - SwampCfg.Origin.X,
+						DungeonCfg.Base.Z + DungeonCfg.BossHome[2] - SwampCfg.Origin.Z,
+					},
+				},
+				radius = 8,
+				rayFrom = DungeonCfg.Base.Y + 12, -- arenanın tavanının altından (zemin Base.Y'de)
+			},
+		},
+	},
 	Ruin = { -- SAĞ ada: Karanlık Harabe (kale)
 		center = { 980, 10 },
 		zones = {

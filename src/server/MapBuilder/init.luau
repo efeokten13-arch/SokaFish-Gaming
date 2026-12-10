@@ -43,6 +43,11 @@ function Builder.Frost(stage)
 	require(script.Frost).Build(stage)
 end
 
+-- 4. ada: Buz Mağarası (giriş adacığı + zindan + peri çeşmesi). stage: nil | "terrain" | "props"
+function Builder.FrostCave(stage)
+	require(script.FrostCave).Build(stage)
+end
+
 -- Ana adayı yeni kıyı çizgisine göre baştan kur (arazi + yapılar + bitkiler)
 function Builder.RebuildMainIsland()
 	local c = cfg()
