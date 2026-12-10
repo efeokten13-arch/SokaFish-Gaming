@@ -302,7 +302,7 @@ local function onKilled(enemyType: string, owners: { Player })
 		if data then
 			LevelService.AddXP(player, BOSS_XP)
 			if not (data :: any).fairyRescued then
-				;(data :: any).fairyRescued = true
+				(data :: any).fairyRescued = true
 				DataService.Push(player)
 				DataService.Notify(player, "🧚 The fairy is free! Go through the north gate to the Fairy Fountain.", PINK)
 			else
