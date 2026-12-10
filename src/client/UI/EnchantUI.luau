@@ -203,15 +203,19 @@ local function setPreview(kind: string, id: string?)
 	local tier = e and Enchants.Tiers[e.level]
 	refs.itemGlow.ImageColor3 = tier and tier.color or Color3.fromRGB(120, 140, 170)
 	refs.itemGlow.ImageTransparency = tier and 0.6 or 0.8
-	-- enchant'lı eşyanın arkasında temasına özel animasyonlu amblem (alev, buz, duman...)
+	-- enchant'lı eşyanın arkasında nadirlik renginde parıltı + köşede enchant ikonu
 	if refs.emblem then
 		refs.emblem:Destroy()
 		refs.emblem = nil
 	end
+	if refs.badge then
+		refs.badge:Destroy()
+		refs.badge = nil
+	end
 	vp.ZIndex = 2
 	if e then
-		local style, color = EnchantVisual.Style(kind, id, e.level)
-		refs.emblem = EnchantVisual.Emblem(vp.Parent, style, color, e.level, 1)
+		refs.emblem = EnchantVisual.Emblem(vp.Parent, "Steel", tier.color, e.level, 1)
+		refs.badge = EnchantVisual.Badge(vp.Parent, e.id, tier.color, 46, 3)
 	end
 end
 
@@ -420,10 +424,12 @@ local function cineEnd()
 	end)
 end
 
--- Nadirlik makarası: kutularda o eşyanın enchant'ları (3D eşya + temaya özel animasyonlu amblem + isim).
--- Kayar, yavaşlar, sonuçta durur; hep bir üst seviyenin hemen önünde ("az kalsın").
-local TILE_W, TILE_H = 128, 150
-local BOX_W, BOX_H = 700, 170
+-- Nadirlik makarası: her kutuda eşyanın 3D resmi + enchant ikonu (rozet) + adı + nadirliği.
+-- ViewportFrame ilk çizimde gecikiyor; bu yüzden 32 kutu kaydırmak yerine ekrana sığan ~8 kutu döndürülür:
+-- kutu soldan çıkınca sağa geçer, sadece yazısı / rengi / ikonu değişir. Eşya resmi hep aynı, bir kez çizilir.
+-- Hızlı başlar, yavaşlar, sonuçta durur; hep bir üst seviyenin hemen önünde ("az kalsın").
+local TILE_W, TILE_H = 128, 156
+local BOX_W, BOX_H = 700, 176
 local function roller(result, odds: { number }, done: () -> ())
 	local level = result.level
 	local rng = Random.new()
@@ -439,7 +445,6 @@ local function roller(result, odds: { number }, done: () -> ())
 	}, gui)
 	corner(box, 16)
 	local boxStroke = stroke(box, GOLD, 3)
-	local strip = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, TILE_W * 40, 1, 0), ZIndex = 35 }, box)
 
 	-- görsel çeşitlilik: olasılıklar karekökle yumuşatılır (nadirler makarada biraz daha sık görünür)
 	local w, sum = {}, 0
@@ -457,37 +462,71 @@ local function roller(result, odds: { number }, done: () -> ())
 		end
 		return 1
 	end
-
-	-- Kutularda 3D eşya yok: ViewportFrame ilk çizimde gecikiyor, hızlı kayan makarada boş görünüyordu.
-	-- Eşyanın 3D hali sonuç kartında. Burada temaya özel animasyonlu amblem + enchant adı.
 	local N = 28 -- sonuç kutusu
-	local tiles = {}
-	for k = 1, N + 4 do
-		local lv = if k == N then level elseif k == N + 1 and level < #Enchants.Tiers then level + 1 else randomTier()
-		local t = Enchants.Tiers[lv]
-		local def = pool[lv]
-		local tile = new("Frame", {
-			Position = UDim2.fromOffset((k - 1) * TILE_W, 10),
-			Size = UDim2.fromOffset(TILE_W - 10, TILE_H),
-			BackgroundColor3 = CARD,
-			ZIndex = 36,
-		}, strip)
+	local seq = {}
+	for k = 1, N + 8 do
+		seq[k] = if k == N then level elseif k == N + 1 and level < #Enchants.Tiers then level + 1 else randomTier()
+	end
+
+	-- fiziksel kutular (ekrana sığan kadar + 2 yedek)
+	local template = EnchantVisual.BuildItem(result.kind, result.itemId)
+	local slots = {}
+	for i = 1, math.ceil(BOX_W / TILE_W) + 2 do
+		local tile = new("Frame", { Size = UDim2.fromOffset(TILE_W - 10, TILE_H), BackgroundColor3 = CARD, ZIndex = 36 }, box)
 		corner(tile, 12)
-		stroke(tile, t.color, if lv >= 3 then 3 else 2)
-		new("UIGradient", { Color = ColorSequence.new(t.color:Lerp(CARD, 0.55), CARD), Rotation = 90 }, tile)
-		local stage = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 96), ZIndex = 37 }, tile)
-		local style, color = EnchantVisual.Style(result.kind, result.itemId, lv)
-		EnchantVisual.Emblem(stage, style, color, lv, 37)
-		label(tile, def and def.displayName or t.name, 15, TEXT, Enum.Font.FredokaOne, {
+		local st = stroke(tile, GOLD, 2)
+		local grad = new("UIGradient", { Rotation = 90 }, tile)
+		local stage = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 100), ZIndex = 37 }, tile)
+		EnchantVisual.ItemViewport(stage, template and template:Clone(), 38)
+		local badge, badgeText = EnchantVisual.Badge(stage, nil, GOLD, 34, 39)
+		local name = label(tile, "", 15, TEXT, Enum.Font.FredokaOne, {
 			Size = UDim2.new(1, -8, 0, 22),
-			Position = UDim2.fromOffset(4, 100),
+			Position = UDim2.fromOffset(4, 106),
 			ZIndex = 39,
 			TextScaled = true,
 			TextStrokeTransparency = 0.5,
 		})
-		label(tile, t.name, 12, t.color, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 124), ZIndex = 39 })
-		tiles[k] = tile
+		local tierLabel = label(tile, "", 12, MUTED, Enum.Font.GothamBold, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 130), ZIndex = 39 })
+		slots[i] = { tile = tile, stroke = st, grad = grad, stage = stage, badge = badge, badgeText = badgeText, name = name, tier = tierLabel, k = nil, halo = nil }
 	end
+	if template then
+		template:Destroy()
+	end
+
+	-- kutuya k. sanal kutunun içeriğini yaz (sadece değişince)
+	local function fill(slot, k: number)
+		if slot.k == k then
+			return
+		end
+		slot.k = k
+		local lv = seq[k] or 1
+		local t = Enchants.Tiers[lv]
+		local def = pool[lv]
+		slot.stroke.Color = t.color
+		slot.stroke.Thickness = if lv >= 3 then 3 else 2
+		slot.grad.Color = ColorSequence.new(t.color:Lerp(CARD, 0.55), CARD)
+		slot.name.Text = def and def.displayName or t.name
+		slot.tier.Text = t.name
+		slot.tier.TextColor3 = t.color
+		slot.badgeText.Text = EnchantVisual.Icon(def and def.id)
+		slot.badge.BackgroundColor3 = t.color:Lerp(Color3.new(0, 0, 0), 0.45)
+		;(slot.badge:FindFirstChild("Ring") :: UIStroke).Color = t.color
+		-- eşyanın arkasında nadirlik renginde parıltı
+		if slot.halo then
+			slot.halo:Destroy()
+		end
+		slot.halo = EnchantVisual.Emblem(slot.stage, "Steel", t.color, lv, 37)
+	end
+	-- x = sanal şeridin kayması; k. kutu ekranda x + (k - 1) * TILE_W'de
+	local function layout(x: number)
+		local first = math.floor(-x / TILE_W) + 1
+		for i, slot in slots do
+			local k = first + i - 1
+			fill(slot, k)
+			slot.tile.Position = UDim2.fromOffset(x + (k - 1) * TILE_W, 10)
+		end
+	end
+
 	-- ortadaki işaret: ince çizgi + üst ve alt ok
 	new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -514,14 +553,14 @@ local function roller(result, odds: { number }, done: () -> ())
 	local startX = xFor(3)
 	local endX = xFor(N) + rng:NextNumber(-30, 30)
 	local dur = Enchants.RollerTime(level)
-	strip.Position = UDim2.fromOffset(startX, 0)
+	layout(startX)
 	local t0 = os.clock()
 	local lastTile = 0
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
 		local a = math.clamp((os.clock() - t0) / dur, 0, 1)
 		local x = startX + (endX - startX) * (1 - (1 - a) ^ 4) -- hızlı başla, yavaşça dur
-		strip.Position = UDim2.fromOffset(x, 0)
+		layout(x)
 		local center = math.floor((BOX_W / 2 - x) / TILE_W) + 1
 		if center ~= lastTile then
 			lastTile = center
@@ -532,8 +571,12 @@ local function roller(result, odds: { number }, done: () -> ())
 			local t = Enchants.Tiers[level]
 			sfx(Audio.RewardPop, 0.7, 1)
 			boxStroke.Color = t.color
-			local sc = new("UIScale", { Scale = 1 }, tiles[N])
-			TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1.1 }):Play()
+			for _, slot in slots do
+				if slot.k == N then
+					local sc = new("UIScale", { Scale = 1 }, slot.tile)
+					TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1.1 }):Play()
+				end
+			end
 			screenFlash(t.color, 0.12 + 0.25 * (level / #Enchants.Tiers), 0.5)
 			task.delay(Enchants.Timing.landPause, function()
 				box:Destroy()
@@ -553,7 +596,6 @@ local function reveal(result, done)
 	local strength = level / #Enchants.Tiers
 	local grade = if level <= 2 then 1 elseif level <= 4 then 2 else 3
 	local dur = Enchants.RevealTime(level)
-	local style, color = EnchantVisual.Style(result.kind, result.itemId, level)
 	local top = EnchantScene.AnvilTop()
 	local trash = {}
 
@@ -648,9 +690,13 @@ local function reveal(result, done)
 	new("UIGradient", { Color = ColorSequence.new(tier.color:Lerp(BG, 0.55), BG), Rotation = 90 }, card)
 	table.insert(trash, card)
 	local stage = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, W - 40), ZIndex = 44 }, card)
-	EnchantVisual.Emblem(stage, style, color, level, 44)
+	-- arkada nadirlik renginde parıltı, ortada dönen 3D eşya, köşede büyük enchant ikonu
+	EnchantVisual.Emblem(stage, "Steel", tier.color, level, 44)
 	local model = EnchantVisual.BuildItem(result.kind, result.itemId)
 	EnchantVisual.ItemViewport(stage, model, 45)
+	local badge = EnchantVisual.Badge(stage, result.enchantId, tier.color, if grade == 3 then 84 else 66, 46)
+	local bsc = new("UIScale", { Scale = 0 }, badge)
+	TweenService:Create(bsc, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	label(card, string.upper(tier.name), 22, tier.color, Enum.Font.FredokaOne, { Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 1, -100), ZIndex = 46, TextStrokeTransparency = 0.5 })
 	label(card, result.displayName, 32, TEXT, Enum.Font.FredokaOne, {
 		Size = UDim2.new(1, -24, 0, 36),

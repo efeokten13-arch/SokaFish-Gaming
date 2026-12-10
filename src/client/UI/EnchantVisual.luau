@@ -72,6 +72,58 @@ local STYLES = {
 	},
 }
 
+-- Her enchant'ın ikonu (rozet). Roblox yeni emojileri göstermiyor: hepsi eski, her yerde görünen emojiler.
+local ICONS = {
+	Sharpness = "🗡️",
+	-- Rusty Cutlass
+	Jagged = "🔪", Scavenger = "💰", Quickdraw = "⚡", Brawler = "👊", LuckyHook = "🍀", Tetanus = "☠️",
+	-- Steel Cutlass
+	Chill = "💨", IceEdge = "❄️", FrostGuard = "🛡️", IceShard = "💎", Shatter = "💥", Permafrost = "⛄",
+	-- Captain's Cutlass
+	Ember = "🔥", PowderBurn = "♨️", Flintlock = "🔫", Broadside = "💣", PowderKeg = "💥", DragonsBreath = "🐉",
+	-- Bone Cleaver
+	Leech = "🦇", Hex = "🔮", Dread = "😱", SoulHarvest = "👻", PhantomStep = "🌫️", UndyingCrew = "💀",
+	-- Tidecaller
+	Riptide = "🌀", SeaSpray = "💦", Stormcall = "⛈️", TidalWave = "🌊", FishersBlessing = "🐟", KrakensWrath = "🐙",
+	-- Oltalar
+	Lure = "🎣", Luck = "🍀", Strength = "💪", Shiny = "✨", DoubleCatch = "🐠", PearlFinder = "🦪", KrakensCall = "🐙",
+}
+
+function EnchantVisual.Icon(enchantId: string?): string
+	return enchantId and ICONS[enchantId] or "✨"
+end
+
+-- Yuvarlak ikon rozeti (nadirlik renginde çerçeve). Dönüş: rozet, içindeki yazı (ikon değiştirmek için)
+function EnchantVisual.Badge(parent: Instance, enchantId: string?, color: Color3, sizePx: number, zIndex: number?): (Frame, TextLabel)
+	local z = zIndex or 1
+	local b = Instance.new("Frame")
+	b.Name = "Badge"
+	b.AnchorPoint = Vector2.new(1, 0)
+	b.Position = UDim2.new(1, -2, 0, 2)
+	b.Size = UDim2.fromOffset(sizePx, sizePx)
+	b.BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.45)
+	b.ZIndex = z
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0.5, 0)
+	c.Parent = b
+	local s = Instance.new("UIStroke")
+	s.Name = "Ring"
+	s.Color = color
+	s.Thickness = 2
+	s.Parent = b
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.fromScale(0.5, 0.52)
+	t.Size = UDim2.fromScale(0.72, 0.72)
+	t.TextScaled = true
+	t.Text = EnchantVisual.Icon(enchantId)
+	t.ZIndex = z + 1
+	t.Parent = b
+	b.Parent = parent
+	return b, t
+end
+
 -- Eşyanın enchant teması ve rengi. Kılıçta 1. seviye (Sharpness) çelik görünür.
 function EnchantVisual.Style(kind: string, itemId: string, level: number?): (string, Color3)
 	if kind == "Rod" then
