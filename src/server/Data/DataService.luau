@@ -221,6 +221,18 @@ local function load(player: Player)
 	if not table.find(valid, data.rod) then
 		data.rod = Economy.StarterRod
 	end
+	-- GEÇİCİ test hediyesi (tek sefer): listedeki test hesabına Lv 30, +1M para, +1000 inci. Testten sonra silinecek.
+	local d = data :: any
+	if player.Name == "SokaFish1907" and not d.testGrant30 then
+		d.testGrant30 = true
+		data.level = math.max(data.level or 1, 30)
+		data.xp = 0
+		data.money += 1000000
+		data.pearls = (data.pearls or 0) + 1000
+		task.delay(5, function()
+			DataService.Notify(player, "Lv 30, +1M money, +1000 pearls (test)")
+		end)
+	end
 	cache[player] = data
 	DataService.Push(player)
 end
