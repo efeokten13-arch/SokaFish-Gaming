@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 
 local SeaMap = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("SeaMap"))
 local DataService = require(script.Parent.Parent.Data.DataService)
+local LevelService = require(script.Parent.Parent.Progress.LevelService)
 local BoatService = require(script.Parent.Parent.Boat.BoatService)
 
 local SeaMapService = {}
@@ -57,6 +58,11 @@ local function travel(player: Player, id: any)
 	end
 	if SeaMap.BoatLevel((data :: any).ownedBoats) < isl.level then
 		DataService.Notify(player, (isl :: any).lockedMessage or string.format(SeaMap.LockedMessage, isl.level), RED)
+		return
+	end
+	local needLevel = (isl :: any).playerLevel
+	if needLevel and LevelService.Level(player) < needLevel then
+		DataService.Notify(player, string.format(SeaMap.PlayerLevelMessage, needLevel, isl.name), RED)
 		return
 	end
 	if (isl :: any).attribute and player:GetAttribute((isl :: any).attribute) ~= true then

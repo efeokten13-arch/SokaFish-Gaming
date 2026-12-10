@@ -6,7 +6,7 @@
 -- size: 3D model büyüklük çarpanı (Config/Fish look.length × size). Nadir balık daha büyük görünür.
 -- luckPow: şans bu nadirliği ne kadar büyütür (ağırlık × şans^luckPow). Nadir olan daha çok büyür,
 --   böylece iyi olta / bulut altı gerçekten Legendary şansını yükseltir.
---   Yaklaşık Legendary şansı: şans 1 → %1.5 · şans 2.5 (en iyi olta) → %3 · şans 10 (olta + bulut) → %8 · şans 24 (her şey) → %14
+--   Yaklaşık Legendary şansı: şans 1 → %1.5 · şans 2.8 (Coral) → %3.4 · şans 5.5 (en iyi olta) → %5.6 · şans 22 (en iyi olta + bulut) → %13.5
 
 local Rarities = {
 	Order = { "Common", "Uncommon", "Rare", "Epic", "Legendary" },

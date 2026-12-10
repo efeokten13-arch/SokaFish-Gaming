@@ -1,4 +1,4 @@
--- HUD: üst ortada altın ve inci (2. para birimi). Balık sayısı dümen çarkındaki 🎒 rozetinde (UI/Hotbar), altında kısa bildirimler.
+-- HUD: en üst ortada ahşap tabelada altın ve inci (2. para birimi). Balık sayısı dümen çarkındaki 🎒 rozetinde (UI/Hotbar), altında kısa bildirimler.
 -- UI tamamen koddan kurulur. Envanter (ayrı script) aynı DataUpdated verisini kullanır.
 --
 -- Başka client scriptleri bildirim göstermek için:
@@ -54,28 +54,52 @@ local function stroke(parent: Instance, color: Color3, thickness: number)
 	s.Parent = parent
 end
 
-local function makePill(name: string, width: number): (Frame, TextLabel)
+-- Ahşap tabela stili (Ege'nin referansı, Aralık 2026): koyu ahşap çerçeve, ince altın çizgi, içinde gömme bölmeler
+local WOOD_DARK = Color3.fromRGB(52, 30, 14)
+local WOOD_A = Color3.fromRGB(150, 98, 52)
+local WOOD_B = Color3.fromRGB(96, 60, 30)
+local GOLD_LINE = Color3.fromRGB(214, 164, 78)
+
+local function gradient(parent: Instance, a: Color3, b: Color3, rot: number)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(a, b)
+	g.Rotation = rot
+	g.Parent = parent
+	return g
+end
+
+local function textStroke(lbl: TextLabel, color: Color3, t: number)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = t
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	s.Parent = lbl
+end
+
+-- Bölme: ikon + değer. inset = bölmenin iç rengi (iki ton)
+local function makePill(name: string, width: number, insetA: Color3?, insetB: Color3?): (Frame, TextLabel)
 	local pill = Instance.new("Frame")
 	pill.Name = name
 	pill.Size = UDim2.fromOffset(width, 32)
-	pill.BackgroundColor3 = Color3.fromRGB(18, 24, 34)
-	pill.BackgroundTransparency = 0.25
-	corner(pill, UDim.new(0.5, 0))
+	pill.BackgroundColor3 = Color3.new(1, 1, 1)
+	corner(pill, UDim.new(0, 7))
+	gradient(pill, insetA or Color3.fromRGB(70, 42, 20), insetB or Color3.fromRGB(46, 26, 12), 90)
 	local st = Instance.new("UIStroke")
-	st.Color = Color3.new(1, 1, 1)
-	st.Transparency = 0.7
-	st.Thickness = 1.5
+	st.Color = Color3.fromRGB(30, 16, 6)
+	st.Thickness = 2
+	st.Transparency = 0.2
 	st.Parent = pill
 
 	local label = Instance.new("TextLabel")
 	label.Name = "Value"
-	label.Size = UDim2.new(1, -44, 1, -12)
-	label.Position = UDim2.fromOffset(36, 6)
+	label.Size = UDim2.new(1, -46, 1, -6)
+	label.Position = UDim2.fromOffset(40, 3)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
-	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextColor3 = Color3.fromRGB(255, 236, 190)
 	label.TextXAlignment = Enum.TextXAlignment.Left
+	textStroke(label, Color3.fromRGB(40, 20, 6), 2)
 	label.Parent = pill
 	return pill, label
 end
@@ -85,57 +109,106 @@ local function buildUI()
 	gui.Name = "HUD"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5
+	gui.IgnoreGuiInset = true -- en üst satır (Roblox menü düğmeleriyle aynı hizada)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
+	-- ahşap tabela
 	local bar = Instance.new("Frame")
 	bar.Name = "TopBar"
 	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.new(0.5, 0, 0, 8)
-	bar.Size = UDim2.fromOffset(280, 32)
-	bar.BackgroundTransparency = 1
+	bar.Position = UDim2.new(0.5, 0, 0, 10)
+	bar.Size = UDim2.fromOffset(326, 44)
+	bar.BackgroundColor3 = Color3.new(1, 1, 1)
+	corner(bar, UDim.new(0, 10))
+	gradient(bar, WOOD_A, WOOD_B, 90)
+	stroke(bar, WOOD_DARK, 3)
 	bar.Parent = gui
+	-- içteki ince altın çizgi
+	local trim = Instance.new("Frame")
+	trim.Name = "Trim"
+	trim.Size = UDim2.new(1, -6, 1, -6)
+	trim.Position = UDim2.fromOffset(3, 3)
+	trim.BackgroundTransparency = 1
+	corner(trim, UDim.new(0, 8))
+	local ts = Instance.new("UIStroke")
+	ts.Color = GOLD_LINE
+	ts.Thickness = 1.5
+	ts.Transparency = 0.25
+	ts.Parent = trim
+	trim.Parent = bar
 
+	local row = Instance.new("Frame")
+	row.Name = "Row"
+	row.Size = UDim2.new(1, -12, 1, -12)
+	row.Position = UDim2.fromOffset(6, 6)
+	row.BackgroundTransparency = 1
+	row.Parent = bar
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0, 10)
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 12)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = bar
+	layout.Parent = row
 
-	-- Para
+	-- Para: altın sikke
 	local moneyPill
-	moneyPill, moneyLabel = makePill("Money", 150)
+	moneyPill, moneyLabel = makePill("Money", 186)
 	moneyPill.LayoutOrder = 1
 	local coin = Instance.new("Frame")
-	coin.Size = UDim2.fromOffset(18, 18)
-	coin.Position = UDim2.fromOffset(10, 7)
-	coin.BackgroundColor3 = COLOR_GOLD
+	coin.Size = UDim2.fromOffset(26, 26)
+	coin.Position = UDim2.fromOffset(5, 3)
+	coin.BackgroundColor3 = Color3.new(1, 1, 1)
 	corner(coin, UDim.new(0.5, 0))
-	stroke(coin, Color3.fromRGB(200, 140, 20), 2)
+	gradient(coin, Color3.fromRGB(255, 226, 120), Color3.fromRGB(214, 140, 24), 45)
+	stroke(coin, Color3.fromRGB(150, 92, 10), 2)
+	local inner = Instance.new("Frame")
+	inner.AnchorPoint = Vector2.new(0.5, 0.5)
+	inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.Size = UDim2.fromScale(0.62, 0.62)
+	inner.BackgroundTransparency = 1
+	corner(inner, UDim.new(0.5, 0))
+	local is = Instance.new("UIStroke")
+	is.Color = Color3.fromRGB(176, 110, 14)
+	is.Thickness = 1.5
+	is.Transparency = 0.3
+	is.Parent = inner
+	inner.Parent = coin
 	coin.Parent = moneyPill
 	moneyLabel.Text = "0"
-	moneyPill.Parent = bar
+	moneyPill.Parent = row
 
-	-- İnci (2. para birimi): sedef rengi küçük inci
-	pearlPill, pearlLabel = makePill("Pearls", 110)
-	pearlPill.LayoutOrder = 2
+	-- iki bölme arasındaki halat düğümü
+	local knot = Instance.new("Frame")
+	knot.Name = "Rope"
+	knot.LayoutOrder = 2
+	knot.Size = UDim2.fromOffset(6, 38)
+	knot.BackgroundColor3 = Color3.new(1, 1, 1)
+	corner(knot, UDim.new(0.5, 0))
+	gradient(knot, Color3.fromRGB(222, 186, 126), Color3.fromRGB(150, 110, 62), 0)
+	stroke(knot, Color3.fromRGB(90, 62, 30), 1)
+	knot.Parent = row
+
+	-- İnci: gece mavisi bölme + sedef inci
+	pearlPill, pearlLabel = makePill("Pearls", 92, Color3.fromRGB(46, 50, 104), Color3.fromRGB(24, 26, 60))
+	pearlPill.LayoutOrder = 3
 	local pearl = Instance.new("Frame")
-	pearl.Size = UDim2.fromOffset(18, 18)
-	pearl.Position = UDim2.fromOffset(10, 7)
+	pearl.Size = UDim2.fromOffset(24, 24)
+	pearl.Position = UDim2.fromOffset(7, 4)
 	pearl.BackgroundColor3 = Color3.new(1, 1, 1)
 	corner(pearl, UDim.new(0.5, 0))
-	stroke(pearl, Color3.fromRGB(190, 150, 235), 2)
+	stroke(pearl, Color3.fromRGB(190, 150, 235), 1.5)
 	local pg = Instance.new("UIGradient")
 	pg.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(240, 220, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 175, 235)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(235, 215, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 200, 240)),
 	})
 	pg.Rotation = 45
 	pg.Parent = pearl
 	local shine = Instance.new("Frame")
-	shine.Size = UDim2.fromOffset(5, 5)
-	shine.Position = UDim2.fromOffset(4, 3)
+	shine.Size = UDim2.fromOffset(6, 6)
+	shine.Position = UDim2.fromOffset(5, 4)
 	shine.BackgroundColor3 = Color3.new(1, 1, 1)
 	shine.BorderSizePixel = 0
 	corner(shine, UDim.new(0.5, 0))
@@ -143,14 +216,15 @@ local function buildUI()
 	pearl.Parent = pearlPill
 	pearlLabel.Text = "0"
 	pearlLabel.TextColor3 = COLOR_PEARL
-	pearlPill.Parent = bar
+	pearlPill.Parent = row
+
 
 
 	-- Bildirimler (HUD'un altında, alt alta)
 	toastHolder = Instance.new("Frame")
 	toastHolder.Name = "Toasts"
 	toastHolder.AnchorPoint = Vector2.new(0.5, 0)
-	toastHolder.Position = UDim2.new(0.5, 0, 0, 48)
+	toastHolder.Position = UDim2.new(0.5, 0, 0, 64) -- ahşap tabelanın altı
 	toastHolder.Size = UDim2.fromOffset(360, 140)
 	toastHolder.BackgroundTransparency = 1
 	toastHolder.Parent = gui

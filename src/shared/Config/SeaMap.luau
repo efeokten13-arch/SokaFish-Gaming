@@ -6,6 +6,7 @@
 --   name          haritada görünen ad
 --   x, y          haritadaki yeri, 0-1 arası (x: 0 sol, 1 sağ; y: 0 üst, 1 alt)
 --   level         açılması için gereken tekne seviyesi (0 = baştan açık)
+--   playerLevel   ayrıca gereken oyuncu level'ı (Config/Levels)
 --   image         kendi ada görselin: "rbxassetid://123..." (boş "" ise ada elle çizilir)
 --   description   seçince altta görünen kısa yazı
 --   travel        nereye ışınlanılır:
@@ -21,6 +22,7 @@ export type SeaIsland = {
 	x: number,
 	y: number,
 	level: number,
+	playerLevel: number?,
 	image: string,
 	description: string,
 	travel: string?,
@@ -51,6 +53,7 @@ SeaMap.BoatLevels = {
 
 -- Kilitli adaya tıklayınca çıkan yazı (%d = gereken seviye)
 SeaMap.LockedMessage = "You need a Level %d boat to unlock this island!"
+SeaMap.PlayerLevelMessage = "Reach Level %d to sail to %s!"
 SeaMap.ComingSoonMessage = "This island hasn't been charted yet. Coming soon!"
 
 -- Parşömen için kendi görselini kullanmak istersen buraya yaz ("" = kodla çizilir)
@@ -60,16 +63,16 @@ SeaMap.ParchmentImage = ""
 SeaMap.Islands = {
 	{ id = "Warm", name = "Warm Waters", x = 0.16, y = 0.34, level = 0, image = "", theme = "tropical", seed = 1, travel = "Main",
 		description = "The peaceful starting seas. Rich with common fish, gentle waves, and busy docks." },
-	{ id = "Coral", name = "Mermaid Island", x = 0.35, y = 0.66, level = 4, image = "", theme = "coral", seed = 2, travel = "Dest",
+	{ id = "Coral", name = "Mermaid Island", x = 0.35, y = 0.66, level = 4, playerLevel = 10, image = "", theme = "coral", seed = 2, travel = "Dest",
 		lockedMessage = "Buy the Warship to unlock Mermaid Island!",
 		description = "Temples, wrecks and coral. The mermaid guards a sealed mountain pass." },
-	{ id = "Swamp", name = "Shrouded Swamp", x = 0.53, y = 0.34, level = 4, image = "", theme = "swamp", seed = 3, travel = "Dest",
+	{ id = "Swamp", name = "Shrouded Swamp", x = 0.53, y = 0.34, level = 4, playerLevel = 15, image = "", theme = "swamp", seed = 3, travel = "Dest",
 		attribute = "Island3Unlocked", -- Mermaid Island kapı görevi bitince açılır (PracticeService)
 		lockedMessage = "Sink the enemy ship behind the Mermaid Island gate to unlock the Swamp!",
 		description = "A misty swamp archipelago. Ancient temples, cursed wrecks and pirate ships." },
-	{ id = "Frost", name = "Frostbite Fjord", x = 0.71, y = 0.66, level = 3, image = "", theme = "ice", seed = 4,
+	{ id = "Frost", name = "Frostbite Fjord", x = 0.71, y = 0.66, level = 3, playerLevel = 28, image = "", theme = "ice", seed = 4,
 		description = "Freezing water between icy cliffs. Only sturdy boats survive." },
-	{ id = "Ashen", name = "Ashen Caldera", x = 0.88, y = 0.34, level = 4, image = "", theme = "volcano", seed = 5,
+	{ id = "Ashen", name = "Ashen Caldera", x = 0.88, y = 0.34, level = 4, playerLevel = 35, image = "", theme = "volcano", seed = 5,
 		description = "A burning volcano. Legendary fish swim in the hot sea." },
 }
 

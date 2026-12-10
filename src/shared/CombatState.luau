@@ -38,6 +38,10 @@ function CombatState.IsInCombat(model: Instance?): boolean
 	return typeof(untilT) == "number" and untilT > workspace:GetServerTimeNow()
 end
 
+-- Hasar defteri (server): her vuruşta, can düşmeden ÖNCE çağrılır (hedef, gerçekten düşecek can, saldıran).
+-- EnemyService doldurur (boss sandığını kimin hak ettiği).
+CombatState.OnDamage = nil :: ((Model, number, Model?) -> ())?
+
 -- Hasar ver (server). Hedefi ve saldıranı savaşta işaretler.
 function CombatState.Damage(target: Model, amount: number, attacker: Model?)
 	local hum = target and target:FindFirstChildOfClass("Humanoid")
@@ -46,6 +50,9 @@ function CombatState.Damage(target: Model, amount: number, attacker: Model?)
 	end
 	CombatState.Mark(target)
 	CombatState.Mark(attacker)
+	if CombatState.OnDamage then
+		CombatState.OnDamage(target, math.min(amount, hum.Health), attacker)
+	end
 	hum:TakeDamage(amount)
 end
 

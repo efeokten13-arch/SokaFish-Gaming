@@ -18,6 +18,8 @@ local BoatsCfg = require(Config:WaitForChild("Boats"))
 
 local Server = script.Parent.Parent
 local DataService = require(Server.Data.DataService)
+local LevelService = require(Server.Progress.LevelService)
+local Levels = require(Config:WaitForChild("Levels"))
 local BoatService = require(Server.Boat.BoatService)
 local CannonService = require(Server.Combat.CannonService)
 
@@ -372,6 +374,7 @@ local function onHit(player: Player, inst: Instance, pos: Vector3): boolean
 		remote:FireClient(victim, "hurt", { dmg = Cfg.Damage, hp = hp, max = max, by = player.DisplayName })
 	end
 	if hp <= 0 then
+		LevelService.AddXP(player, Levels.ShipSinkXP, "Ship sunk")
 		sink(target, player)
 	end
 	return true

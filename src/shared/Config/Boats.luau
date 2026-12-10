@@ -4,13 +4,14 @@
 -- speed: en yüksek hız (stud/sn). Karakter yürüyüşü 16.
 -- turnIdle (isteğe bağlı): dururken dönüş hızı (varsayılan 0.18; hareket halinde tam hız)
 -- oceans: bu tekneyle girilebilen okyanuslar
+-- level: satın almak için gereken oyuncu level'ı (Config/Levels)
 
 local Boats = {
-	Rowboat = { displayName = "Rowboat", price = 1, slots = 3, speed = 215, oceans = { "Warm" }, order = 1 },
-	Kayak = { displayName = "Yellow Canoe", price = 100, slots = 5, speed = 312, oceans = { "Warm" }, order = 2 },
-	Sloop = { displayName = "Sloop", price = 2500, slots = 7, speed = 371, oceans = { "Warm", "Deep" }, order = 3 },
+	Rowboat = { displayName = "Rowboat", level = 1, price = 1, slots = 3, speed = 215, oceans = { "Warm" }, order = 1 },
+	Kayak = { displayName = "Yellow Canoe", level = 4, price = 100, slots = 5, speed = 312, oceans = { "Warm" }, order = 2 },
+	Sloop = { displayName = "Sloop", level = 6, price = 2500, slots = 7, speed = 371, oceans = { "Warm", "Deep" }, order = 3 },
 	-- GEÇİCİ (DEV): Warship hızı 5x (429 -> 2145). Test için; sonra 429 yap.
-	Warship = { displayName = "Warship", price = 50000, slots = 9, speed = 2145, oceans = { "Warm", "Deep", "Mystery" }, order = 4 },
+	Warship = { displayName = "Warship", level = 10, price = 50000, slots = 9, speed = 2145, oceans = { "Warm", "Deep", "Mystery" }, order = 4 },
 }
 
 Boats.ProtectedSlots = 1

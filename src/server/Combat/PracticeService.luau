@@ -16,6 +16,8 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local Cfg = require(ReplicatedStorage.Shared.Config.Practice)
 local Audio = require(ReplicatedStorage.Shared.Config.Audio)
 local DataService = require(script.Parent.Parent.Data.DataService)
+local LevelService = require(script.Parent.Parent.Progress.LevelService)
+local Levels = require(game:GetService("ReplicatedStorage").Shared.Config.Levels)
 local CannonService = require(script.Parent.CannonService)
 local PracticeShip = require(script.Parent.PracticeShip)
 
@@ -299,6 +301,9 @@ local function finale(player: Player)
 	local center = (ship :: Model):GetPivot()
 	local data = DataService.Get(player)
 	if data then
+		if not data.practiceDone then
+			LevelService.AddXP(player, Levels.GateShipXP, "Ship sunk")
+		end
 		data.practiceDone = true
 		data.island3Unlocked = true
 		DataService.Push(player)

@@ -14,6 +14,7 @@ local Economy = require(Shared:WaitForChild("Config"):WaitForChild("Economy"))
 local Audio = require(Shared:WaitForChild("Config"):WaitForChild("Audio"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local DataService = require(script.Parent.Parent.Data.DataService)
+local LevelService = require(script.Parent.Parent.Progress.LevelService)
 local GuideService = require(script.Parent.Parent.Guide.GuideService)
 local BoatService = require(script.Parent.Parent.Boat.BoatService)
 
@@ -46,6 +47,9 @@ local function rodAction(player: Player, rodId: string, action: string): (boolea
 	end
 	if action ~= "buy" then
 		return false, "Buy it first"
+	end
+	if not LevelService.Check(player, def.level, def.displayName) then
+		return false, "Level " .. tostring(def.level) .. " needed"
 	end
 	if data.money < def.price then
 		DataService.Notify(player, "Not enough money ($" .. def.price .. " needed)", RED)

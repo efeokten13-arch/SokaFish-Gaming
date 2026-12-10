@@ -1,7 +1,8 @@
 --!nonstrict
 -- 3. ada (Shrouded Swamp) atmosferi: oyuncu bataklığa girince alacakaranlık, yeşilimsi sis ve renk ayarı;
 -- çıkınca eski ayarlara döner. Sadece bu oyuncunun ekranında değişir. Ayarlar: Config/Swamp.luau (Atmosphere)
--- Ayrıca Lanetli Koy'daki girdap halkalarını döndürür (tag "SwampSpin", attribute SpinSpeed = derece/sn).
+-- Başlangıç koyunun içinde sis azalır, ışık ısınır (Config/Swamp.HarborAtmosphere).
+-- Ayrıca deniz fenerinin ışığını ve Lanetli Koy'daki girdap halkalarını döndürür (tag "SwampSpin", attribute SpinSpeed = derece/sn).
 -- Su rengi RegionWater'da.
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
@@ -15,6 +16,7 @@ local Swamp = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Con
 local SwampAtmosphere = {}
 
 local inSwamp = false
+local inHarbor = false -- başlangıç koyunun içi (sıcak ışık, az sis)
 local home -- oyun açılışındaki ışık ayarları
 local FADE = TweenInfo.new(2.5, Enum.EasingStyle.Sine)
 
@@ -47,8 +49,11 @@ local function snapshot()
 	return s
 end
 
-local function swampTarget()
+local function swampTarget(harbor)
 	local A = Swamp.Atmosphere
+	if harbor then
+		A = setmetatable(table.clone(Swamp.HarborAtmosphere), { __index = Swamp.Atmosphere })
+	end
 	return {
 		lighting = {
 			ClockTime = A.ClockTime,
@@ -101,11 +106,18 @@ function SwampAtmosphere.Init()
 			local now = cam ~= nil and Swamp.Contains(cam.CFrame.Position)
 			if now ~= inSwamp then
 				inSwamp = now
+				inHarbor = now and Swamp.InHarbor(cam.CFrame.Position)
 				if now then
 					home = snapshot() -- o anki ayarları sakla (ör. fırtına sonrası)
-					apply(swampTarget())
+					apply(swampTarget(inHarbor))
 				else
 					apply(home)
+				end
+			elseif inSwamp then
+				local h = Swamp.InHarbor(cam.CFrame.Position)
+				if h ~= inHarbor then
+					inHarbor = h
+					apply(swampTarget(h))
 				end
 			end
 		end

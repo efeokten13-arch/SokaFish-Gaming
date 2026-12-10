@@ -7,6 +7,7 @@ local Server = script.Parent
 
 local services = {
 	require(Server.Data.DataService),
+	require(Server.Progress.LevelService),
 	require(Server.Map.MapService),
 	require(Server.Map.TeleportService),
 	require(Server.Map.FishermanService),
@@ -27,6 +28,7 @@ local services = {
 	require(Server.Treasure.WreckService),
 	require(Server.Map.AltarService),
 	require(Server.Shop.RodShopService),
+	require(Server.Shop.EnchantService),
 	require(Server.Weather.StormService),
 	require(Server.Fish.SchoolService),
 	require(Server.Map.LeaderboardService),

@@ -50,16 +50,29 @@ local EVENTS = {
 	"SwordSwing", -- client -> server: savur (kombo no) | server -> tüm client'lar: (oyuncu, kombo no, kılıç id) animasyonu oynat
 	"SwordHit", -- server -> tüm client'lar: (hedef model, hasar, vuruş noktası, saldıran oyuncu) kıvılcım + hasar sayısı
 	"EnemySwing", -- server -> tüm client'lar: (düşman modeli, windup sn) iskelet kılıcını kaldırıp indirir (Combat/EnemyService)
+	"EnemyLeap", -- server -> tüm client'lar: (model, kalkış CFrame, iniş noktası, {windup, air, height, radius, recover}) boss sıçraması (çember + iniş efekti)
+	"EnemyWhirl", -- server -> tüm client'lar: (model, başlangıç CFrame, bitiş kök konumu, {windup, time, spins, radius, pause}) dönerek ilerleme
+	"EnemySlash", -- server -> tüm client'lar: (model, {windup, swing, gap, recover}) iki kılıçla sağ-sol savuruş
+	"EnemyKnock", -- server -> o client: (yön) boss inişinden geri savrulma (karakteri client yönettiği için itmeyi client yapar)
+	"BossChestOpen", -- server -> client: (sandık modeli, nadirlik) tık-tık-tık açılış (Effects/BossChestReveal)
+	"BossChestDone", -- client -> server: açılış sahnesi bitti (düşmanlar yine saldırabilir)
 	"LootReveal", -- server -> client: sandık / enkaz açıldı (tür "chest"|"wreck", model, ödüller {id, amount, tier}, en nadir tier)
 	"CastCinematic", -- server -> client: özel atış sahnesi (tür "epic"|"golden"|"shark", su noktası, fishId, kutsamalı mı)
 	"AltarSacrifice", -- server -> client: balık fedası sahnesi (fishId, sunak parçası, Temple Keeper modeli)
 	"LootRevealDone", -- client -> server: oyuncu dokunarak sandığı açtı (model) -> server kapağı açar, veriyi gönderir
+
+	-- Enchant istasyonu (Ada 3, Shop/EnchantService + client/UI/EnchantUI)
+	"OpenEnchant", -- server -> client: kürsüde E'ye basıldı, enchant arayüzünü aç
+	"LevelUp", -- server -> client: (yeni level, {money, pearls, unlocks {isim}}) level atlama kutlaması (UI/LevelBar)
+	"XPGain", -- server -> client: (miktar, sebep?) "+12 XP" yazısı
+	"EnchantSequence", -- server -> client: (sonuç {kind, itemId, hits {bool}, mult, luck, level, enchantId, displayName}) örs sahnesi
 }
 
 local FUNCTIONS = {
 	"GetPlayerData", -- client -> server: güncel veriyi iste
 	"IntroAction", -- client -> server: ("mermaid", "Wave"|"Point"|"Cheer"|"done") deniz kızı | "claim" (ada al, ada numarası döner) | "done" (öğretici bitti)
 	"ShopAction", -- client -> server: (tür "Rods"|"Boats", id, "buy"|"equip"|"sail") -> (başarılı, mesaj, bakiye)
+	"EnchantRequest", -- client -> server: (kind "Sword"|"Rod", itemId, tier 1-3, onay) -> (başarılı, mesaj | "confirm")
 }
 
 local folder: Folder

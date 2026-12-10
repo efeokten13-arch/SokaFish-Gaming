@@ -196,6 +196,29 @@ local function merchant(f, cf)
 	return npc
 end
 
+-- Vitrinler (Economy.RodDisplay sırasıyla; yoksa RodOrder). Build ve RefreshDisplays kullanır.
+local function buildDisplays(f, at, F)
+	-- vitrinler: ilk 3 olta sol duvarda (kapıdan girince), kalanlar arka duvarda; aralar eşit
+	-- (arka duvarda 4 olta varken 8 stud ara; daha fazlası olunca duvara sığacak kadar daralır)
+	local displays = Instance.new("Folder")
+	displays.Name = "Displays"
+	displays.Parent = f
+	local order = (Economy :: any).RodDisplay or Economy.RodOrder
+	local backCount = math.max(#order - 3, 1)
+	local backGap = if backCount > 1 then math.min(8, (W - 8) / (backCount - 1)) else 0
+	for i, id in order do
+		local cf
+		if i <= 3 then
+			-- sol duvar (yerel +X), içe bakar; kapıya yakından arkaya doğru
+			cf = at(W / 2 - 1.25, F, -6 + (i - 1) * 6) * CFrame.Angles(0, math.pi / 2, 0)
+		else
+			-- arka duvar, soldan sağa
+			cf = at(backGap * (backCount - 1) / 2 - (i - 4) * backGap, F, D / 2 - 1.25)
+		end
+		display(displays, cf, id)
+	end
+end
+
 function RodShop.Build(cfg)
 	local g = cfg.GrassY
 	local plaza = Vector3.new(cfg.Plaza.x, 0, cfg.Plaza.z)
@@ -374,21 +397,7 @@ function RodShop.Build(cfg)
 		end
 	end
 
-	-- vitrinler: ilk 3 olta sol duvarda (kapıdan girince), kalan 4'ü arka duvarda; aralar eşit
-	local displays = Instance.new("Folder")
-	displays.Name = "Displays"
-	displays.Parent = f
-	for i, id in Economy.RodOrder do
-		local cf
-		if i <= 3 then
-			-- sol duvar (yerel +X), içe bakar; kapıya yakından arkaya doğru
-			cf = at(W / 2 - 1.25, F, -6 + (i - 1) * 6) * CFrame.Angles(0, math.pi / 2, 0)
-		else
-			-- arka duvar, soldan sağa
-			cf = at(12 - (i - 4) * 8, F, D / 2 - 1.25)
-		end
-		display(displays, cf, id)
-	end
+	buildDisplays(f, at, F)
 
 	-- tezgâh + satıcı: odanın TAM ORTASINDA (x=0, z=0); tezgâh kapıya paralel, satıcı arkasında kapıya bakar
 	local cz = 0
@@ -436,6 +445,28 @@ function RodShop.Build(cfg)
 	merchant(f, at(0, F, cz + 3.4)) -- -Z (kapı) yönüne bakar
 
 	return f
+end
+
+-- Sadece vitrinleri yeniden kur (yeni olta eklenince). Dükkânın geri kalanına ve çevresine dokunmaz.
+-- Studio command bar: require(game.ServerScriptService.Server.MapBuilder).RodShopDisplays()
+function RodShop.RefreshDisplays(cfg)
+	local f = Workspace:FindFirstChild("RodShop")
+	if not f then
+		warn("[RodShop] Workspace.RodShop yok; önce RodShop() ile kurun")
+		return
+	end
+	local plaza = Vector3.new(cfg.Plaza.x, 0, cfg.Plaza.z)
+	local base = CFrame.lookAt(Vector3.new(POS.X, 0, POS.Y), plaza)
+	local F = cfg.GrassY + 1
+	local function at(x, y, z)
+		return base * CFrame.new(x, y, z)
+	end
+	local old = f:FindFirstChild("Displays")
+	if old then
+		old:Destroy()
+	end
+	buildDisplays(f, at, F)
+	return f:FindFirstChild("Displays")
 end
 
 return RodShop

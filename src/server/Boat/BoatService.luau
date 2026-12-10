@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Boats = require(Shared:WaitForChild("Config"):WaitForChild("Boats"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local DataService = require(script.Parent.Parent.Data.DataService)
+local LevelService = require(script.Parent.Parent.Progress.LevelService)
 local MapService = require(script.Parent.Parent.Map.MapService)
 local BoatModels = require(script.Parent.BoatModels)
 local GuideService = require(script.Parent.Parent.Guide.GuideService)
@@ -206,6 +207,9 @@ function BoatService.Shop(player: Player, id: string, action: string): (boolean,
 	if action == "buy" then
 		if owns(data, id) then
 			return false, "You already own this boat"
+		end
+		if not LevelService.Check(player, info.level, "the " .. info.displayName) then
+			return false, "Level " .. tostring(info.level) .. " needed"
 		end
 		if data.money < info.price then
 			DataService.Notify(player, "You need $" .. info.price .. " for the " .. info.displayName, RED)

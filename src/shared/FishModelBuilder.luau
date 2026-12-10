@@ -7,7 +7,9 @@
 --   local big   = FishModelBuilder.Build("Cod", 1.3)   -- %30 büyük
 -- Model -Z yönüne bakar (kafa -Z'de), +Y yukarı. Body = PrimaryPart (anchored); diğer parçalar ona kaynaklı (Weld).
 -- Türler (look.kind): fish, puffer, lionfish, seahorse, ray, jelly, eel, octopus, angler, billfish, shark.
--- İleride mesh modelleri gelirse: Build() içinde look.mesh varsa onu klonlayıp döndürmek yeterli.
+-- Mesh modeller: ReplicatedStorage.Assets.Fish.<fishId> (Model) varsa parçalardan çizmek yerine o klonlanır.
+--   Şablon kafası -Z'ye bakacak şekilde durmalı; boyu en uzun ekseni look.length x nadirlik boyuna ölçeklenir.
+--   Meshy'den yeni model gelince sadece o şablonu değiştirmek yeter.
 
 local Shared = script.Parent
 local Config = Shared:WaitForChild("Config")
@@ -15,6 +17,42 @@ local Fish = require(Config:WaitForChild("Fish"))
 local Rarities = require(Config:WaitForChild("Rarities"))
 
 local FishModelBuilder = {}
+
+-- Assets.Fish.<id> şablonu (yoksa nil)
+local function meshTemplate(fishId: string): Model?
+	local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+	local folder = assets and assets:FindFirstChild("Fish")
+	local t = folder and folder:FindFirstChild(fishId)
+	return if t and t:IsA("Model") then t else nil
+end
+
+-- Şablonu klonla, boyu L olacak şekilde ölçekle, merkezi gövdeye otur, parçaları gövdeye kaynakla
+local function attachMesh(ctx, tpl: Model)
+	local m = tpl:Clone()
+	local cf, size = m:GetBoundingBox()
+	local longest = math.max(size.X, size.Y, size.Z)
+	if longest > 0 then
+		m:ScaleTo(m:GetScale() * ctx.L / longest)
+	end
+	cf = m:GetBoundingBox()
+	-- bounding box merkezini gövdenin merkezine taşı (şablonun kendi yönü korunur)
+	m:PivotTo(m:GetPivot() + (ctx.body.Position - cf.Position))
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			d.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = ctx.body
+			w.Part1 = d
+			w.Parent = d
+		end
+	end
+	for _, c in m:GetChildren() do
+		c.Parent = ctx.model
+	end
+	m:Destroy()
+end
 
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(22, 22, 28)
@@ -983,11 +1021,23 @@ function FishModelBuilder.Build(fishId: string, sizeMul: number?): Model?
 	elseif kind == "shark" then
 		E(ctx, "MainBody", Vector3.new(L * 0.2, L * 0.22, L * 0.8), CFrame.new(0, 0, 0), look.body)
 	end
-	local rng = Random.new(#fishId * 131 + string.byte(fishId, 1))
-	local fn = BUILDERS[kind] or buildFish
-	local ok, err = pcall(fn, ctx, look, rng)
-	if not ok then
-		warn("FishModelBuilder hata", fishId, err)
+	local tpl = meshTemplate(fishId)
+	if tpl then
+		local main = model:FindFirstChild("MainBody")
+		if main then
+			main:Destroy()
+		end
+		local ok, err = pcall(attachMesh, ctx, tpl)
+		if not ok then
+			warn("FishModelBuilder mesh hata", fishId, err)
+		end
+	else
+		local rng = Random.new(#fishId * 131 + string.byte(fishId, 1))
+		local fn = BUILDERS[kind] or buildFish
+		local ok, err = pcall(fn, ctx, look, rng)
+		if not ok then
+			warn("FishModelBuilder hata", fishId, err)
+		end
 	end
 
 	-- Nadirlik: Epic ve Legendary (ve glow = true) parlar; Legendary pırıltı saçar
