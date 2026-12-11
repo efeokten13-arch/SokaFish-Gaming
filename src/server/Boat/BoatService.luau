@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Swamp = require(Shared:WaitForChild("Config"):WaitForChild("Swamp"))
 local Boats = require(Shared:WaitForChild("Config"):WaitForChild("Boats"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local DataService = require(script.Parent.Parent.Data.DataService)
@@ -167,10 +168,7 @@ function BoatService.BringTo(player: Player, cf: CFrame)
 	end
 end
 
-local function launch(player: Player, id: string, display: Model)
-	local base = (display:GetAttribute("Launch") :: CFrame?) or display:GetPivot()
-	local rng = Random.new()
-	local cf = base + Vector3.new(rng:NextNumber(0, 30), 0, rng:NextNumber(-8, 8))
+local function launch(player: Player, id: string, cf: CFrame)
 	local model = place(player, id, cf)
 	if not model then
 		return
@@ -198,24 +196,56 @@ local function showroomDisplay(id: string): Model?
 	return if m and m:IsA("Model") then m else nil
 end
 
+-- Geminin denize ineceği yer: oyuncu Ada 3'teyse bataklık limanı, değilse ana iskele
+local function launchPoint(player: Player, id: string): CFrame?
+	local rng = Random.new()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root and Swamp.Contains(root.Position) then
+		local dest = Workspace:FindFirstChild("SeaMapDestinations")
+		local spot = dest and dest:FindFirstChild("Swamp_Boat")
+		if spot and spot:IsA("BasePart") then
+			return CFrame.new(spot.Position.X + rng:NextNumber(-6, 6), 0.65, spot.Position.Z + rng:NextNumber(-6, 6)) * spot.CFrame.Rotation
+		end
+	end
+	-- Ada 3 gemilerinin ana iskelede vitrini yok: Warship'in yerinden iner
+	local display = showroomDisplay(id) or showroomDisplay("Warship")
+	if not display then
+		return nil
+	end
+	local base = (display:GetAttribute("Launch") :: CFrame?) or display:GetPivot()
+	return base + Vector3.new(rng:NextNumber(0, 30), 0, rng:NextNumber(-8, 8))
+end
+
 function BoatService.Shop(player: Player, id: string, action: string): (boolean, string)
 	local data = DataService.Get(player)
 	local info = (Boats :: any)[id]
 	if not data or not info then
 		return false, "Unknown boat"
 	end
-	if action == "buy" then
+	if action == "buy" or action == "buyPearls" then -- buyPearls: inci ile
+		local withPearls = action == "buyPearls"
 		if owns(data, id) then
 			return false, "You already own this boat"
+		end
+		if withPearls and not info.pearls or not withPearls and info.pearls and info.price <= 0 then
+			return false, "Not sold this way"
 		end
 		if not LevelService.Check(player, info.level, "the " .. info.displayName) then
 			return false, "Level " .. tostring(info.level) .. " needed"
 		end
-		if data.money < info.price then
+		if withPearls and (data.pearls or 0) < info.pearls then
+			DataService.Notify(player, "You need " .. info.pearls .. " pearls for the " .. info.displayName, RED)
+			return false, "Not enough pearls"
+		end
+		if not withPearls and data.money < info.price then
 			DataService.Notify(player, "You need $" .. info.price .. " for the " .. info.displayName, RED)
 			return false, "Not enough money"
 		end
-		data.money -= info.price
+		if withPearls then
+			data.pearls -= info.pearls
+		else
+			data.money -= info.price
+		end
 		table.insert(data.ownedBoats, id)
 		data.boat = bestBoat(data)
 		DataService.Notify(player, "You bought the " .. info.displayName .. "!", GREEN)
@@ -230,11 +260,11 @@ function BoatService.Shop(player: Player, id: string, action: string): (boolean,
 		if not owns(data, id) then
 			return false, "Buy it first"
 		end
-		local display = showroomDisplay(id)
-		if not display then
+		local cf = launchPoint(player, id)
+		if not cf then
 			return false, "Boat dock not found"
 		end
-		launch(player, id, display)
+		launch(player, id, cf)
 		return true, "Sailing " .. info.displayName
 	end
 	return false, "Unknown action"
@@ -293,6 +323,37 @@ function BoatService.Init()
 				prompt.MaxActivationDistance = 26
 				prompt.RequiresLineOfSight = false
 				prompt.Parent = hull
+			end
+		end
+	end)
+	-- Ada 3 limanındaki satılık gemiler: geminin yanında ve tabelasında mağaza düğmesi
+	task.spawn(function()
+		local swamp = Workspace:WaitForChild("Swamp", 60)
+		local harbor = swamp and swamp:WaitForChild("Harbor", 10)
+		local berths = harbor and harbor:WaitForChild("Berths", 10)
+		for _, berth in berths and berths:GetChildren() or {} do
+			local id = berth:GetAttribute("BoatId") :: string?
+			local info = id and (Boats :: any)[id]
+			if info then
+				local ship = berth:FindFirstChild(id :: string)
+				local sign = berth:FindFirstChild("PriceSign")
+				local spots = {
+					{ if ship and ship:IsA("Model") then ship.PrimaryPart else nil, 36 },
+					{ sign and sign:FindFirstChild("Board"), 14 },
+				}
+				for _, s in spots do
+					if s[1] then
+						local prompt = Instance.new("ProximityPrompt")
+						prompt.Name = "ShopPrompt"
+						prompt:SetAttribute("Kind", "Boats")
+						prompt:SetAttribute("Id", id)
+						prompt.ActionText = "Browse Boats"
+						prompt.ObjectText = info.displayName
+						prompt.MaxActivationDistance = s[2] :: number
+						prompt.RequiresLineOfSight = false
+						prompt.Parent = s[1] :: Instance
+					end
+				end
 			end
 		end
 	end)

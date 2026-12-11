@@ -568,7 +568,11 @@ local function priceSign(parent, cf, b)
 	end
 	local board = Util.part(m, "Board", V(10.4, 5, 0.6), cf * CFrame.new(0, 5.4, 0), rgb(108, 74, 46), M.WoodPlanks)
 	Util.part(m, "Roof", V(12.8, 0.4, 2), cf * CFrame.new(0, 8.3, 0), DARK, M.WoodPlanks)
-	local price = tostring(b.price):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+	local coins = tostring(b.price):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+	local price = if b.price > 0 then "$" .. coins else ""
+	if b.pearls then
+		price ..= (if price ~= "" then " / " else "") .. b.pearls .. " PEARLS"
+	end
 	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local g = Instance.new("SurfaceGui")
 		g.Face = face
@@ -576,7 +580,7 @@ local function priceSign(parent, cf, b)
 		g.PixelsPerStud = 40
 		g.LightInfluence = 0.3
 		g.Parent = board
-		for _, r in { { b.name, 0.06, 0.38, rgb(255, 232, 180) }, { b.info, 0.45, 0.2, rgb(226, 208, 176) }, { "$" .. price, 0.66, 0.3, rgb(255, 206, 84) } } do
+		for _, r in { { b.name, 0.06, 0.38, rgb(255, 232, 180) }, { b.info, 0.45, 0.2, rgb(226, 208, 176) }, { price, 0.66, 0.3, rgb(255, 206, 84) } } do
 			local t = Instance.new("TextLabel")
 			t.BackgroundTransparency = 1
 			t.Position, t.Size = UDim2.fromScale(0.05, r[2]), UDim2.fromScale(0.9, r[3])

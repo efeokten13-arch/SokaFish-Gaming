@@ -259,7 +259,7 @@ function Structures.Pier(cfg)
 	Util.sign(arch, Enum.NormalId.Right, "BOAT SHOP", CREAM)
 	local lines = {}
 	for _, id in BoatsCfg.ShopOrder do
-		table.insert(lines, BoatsCfg[id].displayName .. " - $" .. BoatsCfg[id].price)
+		table.insert(lines, BoatsCfg[id].displayName .. " - " .. (if BoatsCfg[id].price == 0 and BoatsCfg[id].pearls then BoatsCfg[id].pearls .. " pearls" else "$" .. BoatsCfg[id].price))
 	end
 	local menu = Util.part(m, "Menu", Vector3.new(0.3, 4.6, 6), CFrame.new(sx - 6, y + 3.2, sz - 7.5), Color3.fromRGB(240, 230, 205), Enum.Material.WoodPlanks)
 	Util.sign(menu, Enum.NormalId.Left, table.concat(lines, "\n"), Color3.fromRGB(60, 40, 25))

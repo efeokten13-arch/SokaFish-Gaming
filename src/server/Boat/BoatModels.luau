@@ -210,12 +210,91 @@ BUILDERS.Warship = function(m)
 	return hull, parts
 end
 
+-- Ada 3 gemileri: model ServerStorage.ShipTemplates.<id> (Hull, Seat, Wheel, Cannons hazır). Toplar ve dümen Warship'teki gibi döner.
+local SHIP_SCALE = 1.2 -- Ege (11 Ara): satın alınan gemiler %20 büyük, içinde rahat yürünsün
+local function templateShip(id)
+	return function(m)
+		local folder = game:GetService("ServerStorage"):FindFirstChild("ShipTemplates")
+		local src = folder and folder:FindFirstChild(id)
+		if not src or not src.PrimaryPart then
+			warn("[BoatModels] ServerStorage.ShipTemplates." .. id .. " yok")
+			return nil
+		end
+		local clone = src:Clone()
+		local hull = clone.PrimaryPart
+		-- gemi SHIP_SCALE kadar büyür; dümen takımı (Ege: boyu aynı kalsın) güvertede aynı yerde, eski boyunda durur
+		local helm, post = {}, clone:FindFirstChild("WheelPost")
+		for _, c in post and clone:GetChildren() or {} do
+			if c.Name == "Wheel" or c.Name == "Spoke" or c.Name == "Seat" or c == post then
+				table.insert(helm, c)
+				c.Parent = nil
+			end
+		end
+		clone:ScaleTo(clone:GetScale() * SHIP_SCALE)
+		if post then
+			-- direğin güverteye bastığı nokta gövdeye göre ölçeklenir, dümen takımı oraya taşınır
+			local old = hull.CFrame:ToObjectSpace(post.CFrame * CFrame.new(0, -post.Size.Y / 2, 0)).Position
+			local shift = hull.CFrame:VectorToWorldSpace(old * (SHIP_SCALE - 1))
+			for _, c in helm do
+				c.CFrame += shift
+				c.Parent = clone
+			end
+		end
+		for _, c in clone:GetChildren() do
+			c.Parent = m
+		end
+		clone:Destroy()
+		local cannons = m:FindFirstChild("Cannons")
+		local wheel = m:FindFirstChild("Wheel") -- dümen (kökte); topların tekerlekleri Cannons içinde
+		local barrels, parts = {}, {}
+		local base = hull.CFrame:Inverse()
+		local done = { [hull] = true }
+		-- önce dönebilen parçalar (diğerleri bunlara bağlanır)
+		for _, b in cannons and cannons:GetChildren() or {} do
+			if b:IsA("BasePart") and b:GetAttribute("Side") then
+				table.insert(barrels, b)
+				done[b] = true
+				table.insert(parts, { b, base * b.CFrame, CFrame.new(b.Size.X * (0.5 - OUTSIDE), 0, 0) })
+			end
+		end
+		if wheel then
+			done[wheel] = true
+			table.insert(parts, { wheel, base * wheel.CFrame, CFrame.new() })
+		end
+		local ON_BARREL = { Muzzle = true, Band = true, Breech = true, Cascabel = true }
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and not done[p] then
+				local to = nil
+				if ON_BARREL[p.Name] and p.Parent == cannons then
+					local best = math.huge
+					for _, b in barrels do
+						local d = (b.Position - p.Position).Magnitude
+						if d < best then
+							to, best = b, d
+						end
+					end
+				elseif p.Name == "Spoke" then
+					to = wheel
+				end
+				table.insert(parts, { p, base * p.CFrame, nil, to })
+			end
+		end
+		return hull, parts
+	end
+end
+for _, id in { "DenizKurdu", "KaraKalyon", "HayaletGemi" } do
+	BUILDERS[id] = templateShip(id)
+end
+
 local SETTINGS = {
 	Rowboat = { accel = 15, strokeRate = 2.4, oars = true },
 	Kayak = { accel = 22 },
 	Sloop = { accel = 26, noPaddle = true },
 	-- GEÇİCİ (DEV): accel 30 -> 150 (hız 5x ile uyumlu); sonra 30 yap.
 	Warship = { accel = 150, noPaddle = true, cannons = true },
+	DenizKurdu = { accel = 45, noPaddle = true, cannons = true },
+	KaraKalyon = { accel = 45, noPaddle = true, cannons = true },
+	HayaletGemi = { accel = 50, noPaddle = true, cannons = true },
 }
 
 function BoatModels.Build(id: string, cf: CFrame, display: boolean?)
@@ -255,7 +334,7 @@ function BoatModels.Build(id: string, cf: CFrame, display: boolean?)
 				w.Parent = p
 			else
 				local w = Instance.new("WeldConstraint")
-				w.Part0 = (attach and m:FindFirstChild(attach, true)) or hull
+				w.Part0 = (if typeof(attach) == "Instance" then attach else attach and m:FindFirstChild(attach, true)) or hull
 				w.Part1 = p
 				w.Parent = p
 			end

@@ -14,8 +14,8 @@ local ShipBattle = {
 		MinRadius = 1300, -- bundan uzak = Pirate Waters (deniz kenarı ~1800, Far balık bölgesi 1150'den başlar)
 	},
 
-	-- Gemi canı (Config/Boats id'leri). Sadece Warship'te top var: küçük tekneler bölgede savunmasız.
-	HP = { Rowboat = 60, Kayak = 80, Sloop = 150, Warship = 300 },
+	-- Gemi canı (Config/Boats id'leri). Warship ve Ada 3 gemilerinde top var: küçük tekneler bölgede savunmasız.
+	HP = { Rowboat = 60, Kayak = 80, Sloop = 150, Warship = 300, DenizKurdu = 400, KaraKalyon = 550, HayaletGemi = 750 },
 	Damage = 25, -- bir gülle isabeti
 
 	ShieldSeconds = 15, -- batıp yeniden doğunca korunma süresi

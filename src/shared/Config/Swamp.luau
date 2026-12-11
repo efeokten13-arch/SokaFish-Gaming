@@ -46,11 +46,11 @@ local Swamp = {
 		enchant = { 60, 1044 }, -- boş enchant alanı (NPC ve örs sonra)
 		plaza = { x0 = -118, x1 = 132, z0 = 862, z1 = 902 }, -- ana iskele meydanı
 		-- satılık gemiler: soldan sağa büyür. x = parmak iskele, len = uzunluğu, w = genişliği (en çok 12: DockService sınırı)
-		-- price: GEÇİCİ. Gemiler şimdilik vitrin; satın alma Config/Boats'a eklenince bağlanır.
+		-- price / pearls sadece tabela yazısı; asıl fiyat Config/Boats'ta (ikisini birlikte değiştir)
 		berths = {
-			{ id = "DenizKurdu", name = "DENİZ KURDU", info = "Small  •  Agile", price = 75000, x = -80, len = 46, w = 10 },
-			{ id = "KaraKalyon", name = "KARA KALYON", info = "Medium  •  Armed Galleon", price = 200000, x = 0, len = 76, w = 12 },
-			{ id = "HayaletGemi", name = "HAYALET GEMİ", info = "Large  •  Legendary", price = 500000, x = 84, len = 108, w = 12 },
+			{ id = "DenizKurdu", name = "SEA WOLF", info = "Small  •  Agile", price = 250000, pearls = 500, x = -80, len = 46, w = 10 },
+			{ id = "KaraKalyon", name = "BLACK CORVETTE", info = "Medium  •  Armed", price = 300000, pearls = 650, x = 0, len = 76, w = 12 },
+			{ id = "HayaletGemi", name = "GHOST SHIP", info = "Market Special", price = 0, pearls = 1000, x = 84, len = 108, w = 12 },
 		},
 	},
 

@@ -1,6 +1,7 @@
 --!nonstrict
--- Mağaza arayüzü (olta dükkânı + tekne dükkânı): sol liste, ortada dönen 3D model, sağda istatistik çubukları
--- (şu anki eşyanla kıyas) ve büyük satın al / kuşan / yelken butonu.
+-- Mağaza arayüzü (olta dükkânı + tekne dükkânı), koyu okyanus / obsidyen tema: sol liste, ortada dönen 3D model,
+-- sağda istatistik çubukları (şu anki eşyanla kıyas) ve büyük satın al / kuşan / yelken butonu.
+-- Ölçek: her şey DESIGN boyutunda (px) çizilir, panel ekrana göre TEK UIScale ile büyür/küçülür (taşma olmaz).
 -- Açılış: ProximityPrompt adı "ShopPrompt" (Attribute Kind = "Rods" | "Boats", Id = seçili eşya).
 -- Alım server'da: Remotes "ShopAction". Satın alınca para sesi çalar (Config/Audio.Purchase).
 local Players = game:GetService("Players")
@@ -9,12 +10,15 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local Economy = require(Config:WaitForChild("Economy"))
 local Boats = require(Config:WaitForChild("Boats"))
 local Shop = require(Config:WaitForChild("Shop"))
+local Swamp = require(Config:WaitForChild("Swamp"))
 local Audio = require(Config:WaitForChild("Audio"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local RodModelBuilder = require(Shared:WaitForChild("RodModelBuilder"))
@@ -25,36 +29,75 @@ local ShopUI = {}
 local player = Players.LocalPlayer
 
 -- renkler
-local WOOD = Color3.fromRGB(86, 56, 34)
-local WOOD_DARK = Color3.fromRGB(52, 33, 20)
-local PAPER = Color3.fromRGB(236, 224, 196)
-local CARD = Color3.fromRGB(222, 205, 168)
-local INK = Color3.fromRGB(70, 44, 26)
-local GOLD = Color3.fromRGB(255, 201, 70)
-local GREEN = Color3.fromRGB(84, 190, 92)
-local BLUE = Color3.fromRGB(70, 140, 225)
-local ORANGE = Color3.fromRGB(240, 150, 50)
-local GREY = Color3.fromRGB(140, 132, 120)
-local RED = Color3.fromRGB(215, 80, 70)
-local BAR_BG = Color3.fromRGB(38, 26, 18)
-local BAR_FILL = Color3.fromRGB(96, 205, 100)
+local hex = Color3.fromHex
+local WHITE = Color3.new(1, 1, 1)
+local DIM = Color3.fromRGB(6, 12, 22)
+local PANEL_TOP, PANEL_BOTTOM = hex("0B1220"), hex("121E33")
+local PANEL_LINE = hex("2E4763")
+local CARD = hex("131E30")
+local CARD_LINE = hex("263B54")
+local GLASS = hex("111C2E")
+local BOX = hex("0A121F")
+local ICON_BG = hex("0B1320")
+local PILL = hex("162336")
+local BAR_BG = hex("1E2D42")
+local TEXT_SUB = hex("8EA3B8")
+local TEXT_DIM = hex("94A8BE")
+local GOLD = hex("F5C542")
+local PEARL = hex("D7AAFF")
+local MINT = hex("3CE8B5")
+local CYAN = hex("34E5C5")
+local GREEN = hex("3CE88E")
+local BLUE = hex("5FB0FF")
+local RED = hex("FF5A5F")
+
+-- nadirlik renkleri (bu arayüz için); yoksa Economy.RarityColors
+local RARITY_COLOR = { Legendary = hex("F5B942"), Mythic = hex("9B59FF") }
+-- kendi rengiyle parlayan olta / gemiler
+local ACCENT = { GhostFlameRod = MINT, HayaletGemi = MINT }
+
+-- buton renkleri: { üst, alt, çerçeve }
+local BTN = {
+	green = { hex("34D37C"), hex("1A8B4E"), hex("6FF0A8") },
+	blue = { hex("4C9BFF"), hex("2460B8"), hex("8CC0FF") },
+	orange = { hex("FFB04A"), hex("C9701B"), hex("FFD28F") },
+	purple = { hex("A66BFF"), hex("6433B8"), hex("CFA8FF") },
+	grey = { hex("42536A"), hex("2A384B"), hex("5A6E88") },
+}
+local STAT_COLOR = {
+	{ hex("2FA35A"), hex("5FE07A") },
+	{ hex("2A93A8"), hex("3EDCD3") },
+	{ hex("7048D0"), hex("B070FF") },
+}
+local STAT_ICON = { Luck = "🍀", Length = "📏", Rarity = "💎", Speed = "💨", Storage = "📦", Oceans = "🌊" }
+
+local DESIGN = Vector2.new(1200, 672)
 
 local RARITY_TIER = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 6 }
 
 -- oyuncu verisi
-local data = { level = 1, money = 0, ownedRods = { Economy.StarterRod }, ownedBoats = {}, rod = Economy.StarterRod, boat = Boats.Starter }
+local data = { level = 1, money = 0, pearls = 0, ownedRods = { Economy.StarterRod }, ownedBoats = {}, rod = Economy.StarterRod, boat = Boats.Starter }
 
 -- arayüz durumu
-local gui, panel, scale, backdrop
-local listFrame, titleLabel, subLabel, moneyLabel, bigView, bigCam, nameLabel, tagLabel, descLabel
-local badgeLabel, tierLabel, statsFrame, vsLabel, priceLabel, hintLabel, actionBtn, actionText
+local gui, panel, scale, backdrop, sizer, blur
+local pop = Instance.new("NumberValue") -- açılış büyümesi (1 = normal)
+pop.Value = 1
+local listFrame, listHead, viewHead, titleLabel, subLabel, moneyLabel, bigView, bigCam, nameLabel, tagLabel, descLabel
+local badgeLabel, badgeStroke, tierLabel, statsFrame, vsLabel, priceLabel, priceCoin, hintLabel
+local actionBtn, actionText, actionGrad, actionStroke, actionScale
+local priceRow, pearlBtn, pearlText, pearlGrad, pearlStroke, pearlPurse, pearlLabel
+local boxStroke, corners, glow = nil, {}, {}
 local kind = "Rods"
 local selected = nil
 local cards = {}
-local current = nil -- büyük görünümdeki model bilgisi { model, off, radius, kind }
-local angle, dragging, lastX, zoom = 0.6, false, 0, 1
+local current = nil -- büyük görünümdeki model bilgisi { model, off, dist, kind, cam }
+local yaw, spin, dragging, lastX, zoom = 0, 0, false, 0, 1
+local lastDrag = 0
+local statsKey = nil -- istatistik satırları sadece bu değişince yeniden çizilir
 local busy = false
 local open = false
+
+local ACTION_POS = UDim2.new(0.5, 0, 1, -56)
 
 local function money(n)
 	local s = tostring(math.floor(n))
@@ -84,18 +127,134 @@ local function stroke(obj, color, thick, mode)
 	return s
 end
 
+-- UITextSizeConstraint UIScale'den etkilenmez: sınırları panel ölçeğiyle elle büyütüp küçültürüz (telefonda en az 14)
+local textScale = 1
+local textLimits = setmetatable({}, { __mode = "k" }) -- [constraint] = tasarım boyu
+local function limitText(c, size)
+	textLimits[c] = size
+	c.MaxTextSize = math.max(math.floor(size * textScale + 0.5), math.min(size, 14))
+end
+
+-- yazı: kutuya sığacak kadar küçülür (TextScaled), en fazla `size` olur (UITextSizeConstraint)
 local function label(parent, text, size, color, font, pos, sz, align)
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
 	t.Text = text
-	t.TextSize = size
 	t.TextColor3 = color
 	t.Font = font or Enum.Font.GothamBold
 	t.Position = pos or UDim2.new()
 	t.Size = sz or UDim2.fromScale(1, 1)
 	t.TextXAlignment = align or Enum.TextXAlignment.Left
+	t.TextScaled = true
+	local c = Instance.new("UITextSizeConstraint")
+	limitText(c, size)
+	c.Parent = t
 	t.Parent = parent
 	return t
+end
+
+-- genişliği yazıya göre uzayan yazı (yatay listelerde)
+local function autoLabel(parent, text, size, color, font, order)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Text = text
+	t.TextSize = size
+	t.TextColor3 = color
+	t.Font = font
+	t.AutomaticSize = Enum.AutomaticSize.X
+	t.Size = UDim2.fromScale(0, 1)
+	t.LayoutOrder = order or 0
+	t.Parent = parent
+	return t
+end
+
+local function frame(parent, color, pos, sz, radius)
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.BackgroundColor3 = color
+	f.Position = pos or UDim2.new()
+	f.Size = sz or UDim2.fromScale(1, 1)
+	f.Parent = parent
+	if radius then
+		round(f, radius)
+	end
+	return f
+end
+
+local function gradient(parent, a, b, rotation)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(a, b)
+	g.Rotation = rotation or 90
+	g.Parent = parent
+	return g
+end
+
+-- iki ucu (ya da verilen ucu) saydamlaşan ince çizgi
+local function fadeLine(parent, color, pos, sz, seq)
+	local f = frame(parent, color, pos, sz)
+	local g = Instance.new("UIGradient")
+	g.Transparency = seq or NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+	g.Parent = f
+	return f
+end
+
+-- altın para ikonu
+local function coinIcon(parent, px, pos)
+	local c = frame(parent, WHITE, pos, UDim2.fromOffset(px, px), 99)
+	gradient(c, hex("FFE08A"), hex("E5A020"))
+	stroke(c, hex("B9790F"), 2)
+	label(c, "$", px, hex("8F5A08"), Enum.Font.GothamBlack, UDim2.fromScale(0.15, 0.15), UDim2.fromScale(0.7, 0.7), Enum.TextXAlignment.Center)
+	return c
+end
+
+-- ince çerçeveli küçük kapsül rozet
+local function pill(parent, text, color, pos, sz, anchor)
+	local f = frame(parent, color:Lerp(BOX, 0.78), pos, sz, 99)
+	f.AnchorPoint = anchor or Vector2.zero
+	local st = stroke(f, color, 1.5)
+	local t = label(f, text, 13, color, Enum.Font.GothamBold, UDim2.fromScale(0.08, 0.14), UDim2.fromScale(0.84, 0.72), Enum.TextXAlignment.Center)
+	return f, t, st
+end
+
+-- sütun başlığı:  ———◆ BAŞLIK ◆———
+local function columnHead(parent, text, x, w)
+	local f = frame(parent, WHITE, UDim2.fromOffset(x, 114), UDim2.fromOffset(w, 26))
+	f.BackgroundTransparency = 1
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 9)
+	list.Parent = f
+	local function side(order, flip)
+		local wrap = frame(f, WHITE, nil, UDim2.fromOffset(70, 10))
+		wrap.BackgroundTransparency = 1
+		wrap.LayoutOrder = order
+		local seq = if flip then NumberSequence.new(0.2, 1) else NumberSequence.new(1, 0.2)
+		fadeLine(wrap, TEXT_SUB, UDim2.fromOffset(if flip then 8 else 0, 5), UDim2.fromOffset(62, 1), seq)
+		local d = frame(wrap, TEXT_SUB, UDim2.fromOffset(if flip then 4 else 66, 5), UDim2.fromOffset(6, 6))
+		d.AnchorPoint = Vector2.new(0.5, 0.5)
+		d.Rotation = 45
+	end
+	side(1, false)
+	local t = autoLabel(f, text, 18, TEXT_SUB, Enum.Font.GothamMedium, 2)
+	side(3, true)
+	return t
+end
+
+-- fareyle üstüne gelince: %2 büyüme + hafif parlama + kısa ses
+local function hoverable(btn, uiScale, shine)
+	local ti = TweenInfo.new(0.12, Enum.EasingStyle.Quad)
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(uiScale, ti, { Scale = 1.02 }):Play()
+		TweenService:Create(shine, ti, { BackgroundTransparency = 0.93 }):Play()
+		SoundController.Play(Audio.Click, 0.07, 1.8)
+	end)
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(uiScale, ti, { Scale = 1 }):Play()
+		TweenService:Create(shine, ti, { BackgroundTransparency = 1 }):Play()
+	end)
 end
 
 -- eşya bilgileri ------------------------------------------------------------------------------
@@ -116,22 +275,47 @@ local function info(id)
 			level = d.level or 1,
 			tier = RARITY_TIER[d.rarity] or 1,
 			rarity = d.rarity,
-			color = Economy.RarityColors[d.rarity] or PAPER,
+			color = ACCENT[id] or RARITY_COLOR[d.rarity] or Economy.RarityColors[d.rarity] or WHITE,
 			desc = Shop.RodDesc[id],
 		}
 	end
 	local b = Boats[id]
-	local tiers = { "Common", "Common", "Uncommon", "Rare" }
+	local tiers = { "Common", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic" }
 	local rar = tiers[b.order] or "Common"
 	return {
 		name = b.displayName,
 		price = b.price,
+		pearls = if b.price <= 0 then b.pearls else nil, -- sadece inci ile alınır
+		altPearls = if b.price > 0 then b.pearls else nil, -- para ya da inci
+		market = b.market,
 		level = b.level or 1,
 		tier = b.order,
 		rarity = rar,
-		color = Economy.RarityColors[rar] or PAPER,
+		color = ACCENT[id] or RARITY_COLOR[rar] or Economy.RarityColors[rar] or WHITE,
 		desc = Shop.BoatDesc[id],
 	}
+end
+
+local function affordable(inf)
+	if inf.pearls then
+		return data.pearls >= inf.pearls
+	end
+	return data.money >= inf.price
+end
+
+local function priceText(inf)
+	if inf.pearls then
+		return "🦪 " .. string.sub(money(inf.pearls), 2)
+	end
+	return if inf.price > 0 then money(inf.price) else "FREE"
+end
+
+-- "NEED ... MORE"
+local function missingText(inf)
+	if inf.pearls then
+		return "NEED " .. string.sub(money(inf.pearls - data.pearls), 2) .. " MORE PEARLS"
+	end
+	return "NEED " .. money(inf.price - data.money) .. " MORE"
 end
 
 local function owned(id)
@@ -183,18 +367,36 @@ local function makeModel(id)
 		end
 	end
 	local bbcf, size = m:GetBoundingBox()
-	return { model = m, off = m:GetPivot():ToObjectSpace(bbcf), radius = math.max(size.Magnitude / 2, 1), kind = kind }
+	return { model = m, off = m:GetPivot():ToObjectSpace(bbcf), size = size, kind = kind }
 end
 
-local function pose(p, yaw)
-	local rot = CFrame.Angles(0, yaw, 0)
+-- Olta: ekranda hep 45 derece çapraz (ucu sağ üstte). roll = kendi ekseninde dönüş, y = sürükleyince yana dönüş.
+-- Tekne: dik durur, y ekseninde döner.
+local function pose(p, y, roll)
+	local rot = CFrame.Angles(0, y, 0)
 	if p.kind == "Rods" then
-		rot = rot * CFrame.Angles(0, 0, math.rad(-18)) * CFrame.Angles(math.rad(90), 0, 0)
+		rot = rot * CFrame.Angles(0, 0, math.rad(-45)) * CFrame.Angles(0, roll, 0) * CFrame.Angles(math.rad(90), 0, 0)
 	end
 	p.model:PivotTo(rot * p.off:Inverse())
 end
 
-local function fillViewport(vp, id, yaw, camDist)
+local FOV = 38
+
+-- Modelin boyutuna göre kamera uzaklığı: model (her dönüşte) kutuya tam sığar
+local function fitDistance(p, margin)
+	if p.kind == "Rods" then
+		local half = p.size.Z / 2 * math.sqrt(0.5) -- 45 derece çapraz oltanın yarı yüksekliği
+		return half * margin / math.tan(math.rad(FOV / 2)) + half * 0.35
+	end
+	return math.max(p.size.Magnitude / 2, 1) * 2.35 * margin
+end
+
+local function aim(cam, p, k)
+	local d = p.dist * k
+	cam.CFrame = CFrame.lookAt(Vector3.new(0, if p.kind == "Rods" then 0 else d * 0.28, d), Vector3.zero)
+end
+
+local function fillViewport(vp, id, y, margin)
 	for _, c in vp:GetChildren() do
 		if c:IsA("Model") or c:IsA("Camera") then
 			c:Destroy()
@@ -204,15 +406,15 @@ local function fillViewport(vp, id, yaw, camDist)
 	if not p then
 		return nil
 	end
-	pose(p, yaw)
+	pose(p, y, 0.6)
 	p.model.Parent = vp
 	local cam = Instance.new("Camera")
-	cam.FieldOfView = 38
+	cam.FieldOfView = FOV
 	cam.Parent = vp
 	vp.CurrentCamera = cam
-	local d = p.radius * camDist
-	cam.CFrame = CFrame.lookAt(Vector3.new(0, d * 0.28, d), Vector3.zero)
+	p.dist = fitDistance(p, margin)
 	p.cam = cam
+	aim(cam, p, 1)
 	return p
 end
 
@@ -225,6 +427,12 @@ end
 
 -- sağ panel ------------------------------------------------------------------------------------
 
+local function setAction(text, style)
+	actionText.Text = text
+	actionGrad.Color = ColorSequence.new(style[1], style[2])
+	actionStroke.Color = style[3]
+end
+
 local function refreshRight()
 	local id = selected
 	if not id then
@@ -234,85 +442,120 @@ local function refreshRight()
 	nameLabel.Text = string.upper(inf.name)
 	tagLabel.Text = inf.desc and inf.desc.tag or ""
 	descLabel.Text = inf.desc and inf.desc.text or ""
+	tagLabel.TextColor3 = inf.color:Lerp(WHITE, 0.15)
 	badgeLabel.Text = string.upper(inf.rarity)
-	badgeLabel.Parent.BackgroundColor3 = inf.color
+	badgeLabel.TextColor3 = inf.color
+	badgeStroke.Color = inf.color
+	badgeLabel.Parent.BackgroundColor3 = inf.color:Lerp(BOX, 0.78)
 	tierLabel.Text = "TIER " .. inf.tier
+	boxStroke.Color = inf.color:Lerp(BOX, 0.55)
+	for _, c in corners do
+		c.Color = inf.color
+	end
+	for _, g in glow do
+		g.BackgroundColor3 = inf.color
+	end
 
 	local cur = currentId()
 	local isCur = cur == id
-	vsLabel.Text = if isCur then "YOUR CURRENT " .. (kind == "Rods" and "ROD" or "BOAT") else "VS YOUR " .. string.upper(info(cur).name)
-	for _, c in statsFrame:GetChildren() do
-		if c:IsA("Frame") then
-			c:Destroy()
+	vsLabel.Text = if isCur then "YOUR CURRENT " .. (kind == "Rods" and "ROD" or "BOAT") else "VS " .. string.upper(info(cur).name)
+	local key = kind .. id .. tostring(cur)
+	if key ~= statsKey then
+		statsKey = key
+		for _, c in statsFrame:GetChildren() do
+			if c:IsA("Frame") then
+				c:Destroy()
+			end
 		end
-	end
-	local mine, base = stats(id), stats(cur)
-	for i, s in mine do
-		local row = Instance.new("Frame")
-		row.BackgroundTransparency = 1
-		row.Size = UDim2.new(1, 0, 0, 34)
-		row.LayoutOrder = i
-		row.Parent = statsFrame
-		label(row, s[1], 18, INK, Enum.Font.GothamBold, UDim2.new(), UDim2.new(0.3, 0, 1, 0))
-		local bg = Instance.new("Frame")
-		bg.BackgroundColor3 = BAR_BG
-		bg.Position = UDim2.fromScale(0.3, 0.2)
-		bg.Size = UDim2.fromScale(0.36, 0.6)
-		bg.Parent = row
-		round(bg, 8)
-		local fill = Instance.new("Frame")
-		fill.BackgroundColor3 = BAR_FILL
-		fill.Size = UDim2.fromScale(0, 1)
-		fill.Parent = bg
-		round(fill, 8)
-		TweenService:Create(fill, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.clamp(s[2] / s[3], 0.04, 1), 1) }):Play()
-		label(row, s[4](s[2]), 18, INK, Enum.Font.GothamBold, UDim2.fromScale(0.67, 0), UDim2.fromScale(0.17, 1), Enum.TextXAlignment.Right)
-		local delta = s[2] - base[i][2]
-		if not isCur and math.abs(delta) > 0.001 then
-			local txt = (delta > 0 and "+" or "-") .. s[4](math.abs(delta)):gsub("^x", "")
-			label(row, txt, 16, delta > 0 and Color3.fromRGB(40, 150, 60) or RED, Enum.Font.GothamBold, UDim2.fromScale(0.84, 0), UDim2.fromScale(0.16, 1), Enum.TextXAlignment.Right)
+		local mine, base = stats(id), stats(cur)
+		for i, s in mine do
+			local row = frame(statsFrame, WHITE, nil, UDim2.new(1, 0, 0, 46))
+			row.BackgroundTransparency = 1
+			row.LayoutOrder = i
+			label(row, STAT_ICON[s[1]] or "", 20, WHITE, Enum.Font.GothamBold, UDim2.fromOffset(0, 2), UDim2.fromOffset(24, 24), Enum.TextXAlignment.Center)
+			label(row, s[1], 19, WHITE, Enum.Font.GothamBold, UDim2.fromOffset(32, 0), UDim2.fromOffset(110, 28))
+			-- sağ: ana değer + (fark), yan yana
+			local vals = frame(row, WHITE, UDim2.new(1, -150, 0, 0), UDim2.fromOffset(150, 28))
+			vals.BackgroundTransparency = 1
+			local vl = Instance.new("UIListLayout")
+			vl.FillDirection = Enum.FillDirection.Horizontal
+			vl.HorizontalAlignment = Enum.HorizontalAlignment.Right
+			vl.VerticalAlignment = Enum.VerticalAlignment.Center
+			vl.SortOrder = Enum.SortOrder.LayoutOrder
+			vl.Padding = UDim.new(0, 6)
+			vl.Parent = vals
+			autoLabel(vals, s[4](s[2]), 22, WHITE, Enum.Font.GothamBold, 1)
+			local delta = s[2] - base[i][2]
+			local changed = not isCur and math.abs(delta) > 0.001
+			if changed then
+				local num = string.gsub(s[4](math.abs(delta)), "^x", "")
+				autoLabel(vals, "(" .. (if delta > 0 then "+" else "-") .. num .. ")", 18, if delta > 0 then GREEN else RED, Enum.Font.GothamBold, 2)
+			end
+			-- çubuk
+			local bar = frame(row, BAR_BG, UDim2.fromOffset(0, 34), UDim2.new(1, 0, 0, 8), 99)
+			local grow = TweenInfo.new(0.35, Enum.EasingStyle.Quad)
+			local ratio = math.clamp(s[2] / s[3], 0.04, 1)
+			if changed and delta < 0 then -- kaybedilen kısım: dolu çubuğun sağında kırmızı
+				local lost = frame(bar, RED, nil, UDim2.fromScale(0, 1), 99)
+				TweenService:Create(lost, grow, { Size = UDim2.fromScale(math.clamp(base[i][2] / s[3], 0.04, 1), 1) }):Play()
+			end
+			local fill = frame(bar, WHITE, nil, UDim2.fromScale(0, 1), 99)
+			gradient(fill, STAT_COLOR[i][1], STAT_COLOR[i][2], 0)
+			TweenService:Create(fill, grow, { Size = UDim2.fromScale(ratio, 1) }):Play()
 		end
 	end
 	if kind == "Boats" then
-		local b = Boats[id]
-		hintLabel.Text = "Oceans: " .. table.concat(b.oceans, ", ")
+		hintLabel.Text = "Oceans: " .. table.concat(Boats[id].oceans, ", ")
 	else
-		hintLabel.Text = "Higher luck = better chance of rare fish"
+		hintLabel.Text = "Higher luck = better chance"
 	end
 
 	-- alt: fiyat + buton
 	local have = owned(id)
+	priceCoin.Visible = not have and inf.price > 0
+	local dual = not have and inf.altPearls ~= nil and data.level >= inf.level
+	pearlBtn.Visible = dual
+	priceRow.Position = UDim2.fromOffset(22, if dual then 298 else 318)
+	if dual then
+		local enough = data.pearls >= inf.altPearls
+		pearlText.Text = if enough then "BUY WITH 🦪 " .. inf.altPearls else "🦪 " .. inf.altPearls .. " (NEED " .. (inf.altPearls - data.pearls) .. " MORE)"
+		local style = if enough then BTN.purple else BTN.grey
+		pearlGrad.Color = ColorSequence.new(style[1], style[2])
+		pearlStroke.Color = style[3]
+	end
 	if have then
 		priceLabel.Text = if kind == "Rods" and cur == id then "EQUIPPED" else "OWNED"
 		priceLabel.TextColor3 = GREEN
 	else
-		priceLabel.Text = if inf.price > 0 then money(inf.price) else "FREE"
-		priceLabel.TextColor3 = if data.money >= inf.price then GOLD else RED
+		priceLabel.Text = priceText(inf)
+		priceLabel.TextColor3 = if not affordable(inf) then RED elseif inf.pearls then PEARL else GOLD
 	end
 	if kind == "Rods" then
 		if have and cur == id then
-			actionText.Text, actionBtn.BackgroundColor3 = "EQUIPPED ✓", GREY
+			setAction("EQUIPPED ✓", BTN.grey)
 		elseif have then
-			actionText.Text, actionBtn.BackgroundColor3 = "EQUIP", BLUE
+			setAction("EQUIP", BTN.blue)
 		elseif data.level < inf.level then
-			actionText.Text, actionBtn.BackgroundColor3 = "REACH LEVEL " .. inf.level, GREY
-		elseif data.money >= inf.price then
-			actionText.Text, actionBtn.BackgroundColor3 = if inf.price > 0 then "BUY ROD" else "TAKE FREE", GREEN
+			setAction("REACH LEVEL " .. inf.level, BTN.grey)
+		elseif affordable(inf) then
+			setAction(if inf.price > 0 then "BUY ROD" else "TAKE FREE", BTN.green)
 		else
-			actionText.Text, actionBtn.BackgroundColor3 = "NEED " .. money(inf.price - data.money) .. " MORE", GREY
+			setAction(missingText(inf), BTN.grey)
 		end
 	else
 		if have then
-			actionText.Text, actionBtn.BackgroundColor3 = "SAIL", ORANGE
+			setAction("SAIL", BTN.orange)
 		elseif data.level < inf.level then
-			actionText.Text, actionBtn.BackgroundColor3 = "REACH LEVEL " .. inf.level, GREY
-		elseif data.money >= inf.price then
-			actionText.Text, actionBtn.BackgroundColor3 = "BUY SHIP", GREEN
+			setAction("REACH LEVEL " .. inf.level, BTN.grey)
+		elseif affordable(inf) then
+			setAction("BUY SHIP", BTN.green)
 		else
-			actionText.Text, actionBtn.BackgroundColor3 = "NEED " .. money(inf.price - data.money) .. " MORE", GREY
+			setAction(missingText(inf), BTN.grey)
 		end
 	end
 	moneyLabel.Text = money(data.money)
+	pearlPurse.Visible = kind == "Boats"
+	pearlLabel.Text = string.sub(money(data.pearls), 2)
 end
 
 local function refreshCards()
@@ -320,34 +563,37 @@ local function refreshCards()
 		local inf = info(id)
 		local have = owned(id)
 		local sel = id == selected
-		c.stroke.Color = if sel then GOLD else WOOD_DARK
-		c.stroke.Thickness = if sel then 4 else 2
-		c.frame.BackgroundColor3 = if sel then Color3.fromRGB(246, 228, 160) else CARD
-		if kind == "Rods" and data.rod == id then
-			c.status.Text, c.status.TextColor3 = "EQUIPPED", GREEN
-		elseif have then
+		c.stroke.Color = if sel then MINT else CARD_LINE
+		c.stroke.Thickness = if sel then 2 else 1
+		c.tint.BackgroundTransparency = if sel then 0.9 else 1
+		c.selBadge.Visible = sel
+		local equipped = kind == "Rods" and data.rod == id
+		c.eqBadge.Visible = equipped
+		c.status.Visible = not equipped
+		if have then
 			c.status.Text, c.status.TextColor3 = "OWNED", BLUE
 		elseif data.level < inf.level then
-			c.status.Text, c.status.TextColor3 = "LEVEL " .. inf.level, GREY
+			c.status.Text, c.status.TextColor3 = "LEVEL " .. inf.level, TEXT_SUB
 		else
-			c.status.Text = if inf.price > 0 then money(inf.price) else "FREE"
-			c.status.TextColor3 = if data.money >= inf.price then Color3.fromRGB(190, 130, 20) else RED
+			c.status.Text = priceText(inf)
+			c.status.TextColor3 = if not affordable(inf) then RED elseif inf.pearls then PEARL else GOLD
 		end
 	end
 end
 
 local function select(id)
 	selected = id
-	angle = 0.6
-	zoom = 1
+	yaw, spin, zoom = if kind == "Rods" then 0 else 0.6, 0.6, 1
 	if current then
 		current.model:Destroy()
 	end
-	current = fillViewport(bigView, id, angle, 2.6)
+	current = fillViewport(bigView, id, yaw, if kind == "Rods" then 1.42 else 1.1)
 	bigCam = current and current.cam
 	refreshCards()
 	refreshRight()
 end
+
+local CARD_H, CARD_GAP = 108, 10
 
 local function buildList()
 	for _, c in listFrame:GetChildren() do
@@ -356,53 +602,70 @@ local function buildList()
 		end
 	end
 	cards = {}
-	for i, id in items() do
+	local list = items()
+	listFrame.CanvasSize = UDim2.fromOffset(0, #list * (CARD_H + CARD_GAP) + 6)
+	listFrame.CanvasPosition = Vector2.zero
+	for i, id in list do
 		local inf = info(id)
-		local f = Instance.new("Frame")
-		f.Size = UDim2.new(1, -8, 0, 84)
-		f.LayoutOrder = i
-		f.BackgroundColor3 = CARD
-		f.Parent = listFrame
-		round(f, 14)
-		local st = stroke(f, WOOD_DARK, 2)
-		local iconBg = Instance.new("Frame")
-		iconBg.Size = UDim2.fromOffset(66, 66)
-		iconBg.Position = UDim2.fromOffset(9, 9)
-		iconBg.BackgroundColor3 = Color3.fromRGB(150, 158, 170)
-		iconBg.Parent = f
-		round(iconBg, 10)
+		-- yuva: kart üstüne gelince büyür, liste kıpırdamaz
+		local slot = frame(listFrame, WHITE, nil, UDim2.new(1, -14, 0, CARD_H))
+		slot.BackgroundTransparency = 1
+		slot.LayoutOrder = i
+		local f = frame(slot, CARD, UDim2.fromScale(0.5, 0.5), UDim2.new(1, -8, 1, -2), 10)
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		local fs = Instance.new("UIScale")
+		fs.Parent = f
+		local st = stroke(f, CARD_LINE, 1)
+		local tint = frame(f, MINT, nil, nil, 10)
+		frame(f, inf.color, UDim2.fromOffset(0, 9), UDim2.new(0, 4, 1, -18), 2)
+
+		local iconBg = frame(f, ICON_BG, UDim2.fromOffset(14, 11), UDim2.fromOffset(84, 84), 8)
+		stroke(iconBg, inf.color:Lerp(ICON_BG, 0.45), 1.5)
+		local halo = frame(iconBg, inf.color, nil, nil, 8)
+		halo.BackgroundTransparency = 0.88
 		local vp = Instance.new("ViewportFrame")
 		vp.Size = UDim2.fromScale(1, 1)
 		styleViewport(vp)
 		vp.Parent = iconBg
-		fillViewport(vp, id, 0.7, 2.5)
-		label(f, inf.name, 20, INK, Enum.Font.FredokaOne, UDim2.fromOffset(86, 8), UDim2.new(1, -96, 0, 26))
-		label(f, "Tier " .. inf.tier .. " · " .. inf.rarity, 14, Color3.fromRGB(120, 96, 70), Enum.Font.GothamMedium, UDim2.fromOffset(86, 34), UDim2.new(1, -96, 0, 18))
-		local status = label(f, "", 20, GOLD, Enum.Font.FredokaOne, UDim2.fromOffset(86, 54), UDim2.new(1, -96, 0, 24))
+		fillViewport(vp, id, if kind == "Rods" then 0 else 0.7, if kind == "Rods" then 1.15 else 1.05)
+
+		label(f, inf.name, 19, WHITE, Enum.Font.GothamBold, UDim2.fromOffset(110, 12), UDim2.new(1, -120, 0, 24))
+		local subText = "Tier " .. inf.tier .. " • " .. inf.rarity
+		if inf.altPearls then
+			subText ..= " • or 🦪 " .. inf.altPearls
+		elseif inf.market then
+			subText ..= " • Market"
+		end
+		label(f, subText, 14, TEXT_DIM, Enum.Font.GothamMedium, UDim2.fromOffset(110, 39), UDim2.new(1, -120, 0, 18))
+		local status = label(f, "", 19, GOLD, Enum.Font.GothamBold, UDim2.fromOffset(110, 67), UDim2.fromOffset(102, 26))
+		local selBadge = pill(f, "SELECTED", MINT, UDim2.new(1, -10, 1, -12), UDim2.fromOffset(82, 22), Vector2.new(1, 1))
+		local eqBadge = pill(f, "EQUIPPED", GREEN, UDim2.fromOffset(110, 72), UDim2.fromOffset(86, 22))
+		local shine = frame(f, WHITE, nil, nil, 10)
+		shine.BackgroundTransparency = 1
+
 		local btn = Instance.new("TextButton")
 		btn.BackgroundTransparency = 1
 		btn.Text = ""
 		btn.Size = UDim2.fromScale(1, 1)
 		btn.ZIndex = 5
 		btn.Parent = f
+		hoverable(btn, fs, shine)
 		btn.Activated:Connect(function()
 			SoundController.Play(Audio.Click, 0.25, 1.4)
 			select(id)
 		end)
-		cards[id] = { frame = f, stroke = st, status = status }
+		cards[id] = { frame = f, stroke = st, status = status, tint = tint, selBadge = selBadge, eqBadge = eqBadge }
 	end
 end
 
 -- satın alma -----------------------------------------------------------------------------------
 
-local function shake(obj)
-	local p = obj.Position
+local function shake()
 	task.spawn(function()
 		for _, dx in { 8, -8, 5, -5, 0 } do
-			obj.Position = p + UDim2.fromOffset(dx, 0)
+			actionBtn.Position = ACTION_POS + UDim2.fromOffset(dx, 0)
 			task.wait(0.03)
 		end
-		obj.Position = p
 	end)
 end
 
@@ -411,17 +674,25 @@ local function close()
 		return
 	end
 	open = false
-	TweenService:Create(backdrop, TweenInfo.new(0.15), { BackgroundTransparency = 1 }):Play()
-	local t = TweenService:Create(scale, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.85 })
+	dragging = false
+	TweenService:Create(backdrop, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(blur, TweenInfo.new(0.25), { Size = 0 }):Play()
+	local t = TweenService:Create(pop, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Value = 0.93 })
 	t:Play()
 	t.Completed:Once(function()
 		if not open then
 			gui.Enabled = false
 		end
 	end)
+	task.delay(0.3, function()
+		if not open then
+			blur.Enabled = false
+		end
+	end)
 end
 
-local function doAction()
+-- payPearls: para yerine inci ile al (mor buton)
+local function doAction(payPearls)
 	if busy or not selected then
 		return
 	end
@@ -435,10 +706,12 @@ local function doAction()
 		end
 		action = if have then "equip" else "buy"
 	else
-		action = if have then "sail" else "buy"
+		action = if have then "sail" elseif payPearls or inf.pearls then "buyPearls" else "buy"
 	end
-	if action == "buy" and (data.money < inf.price or data.level < inf.level) then
-		shake(actionBtn)
+	local buying = action == "buy" or action == "buyPearls"
+	local canPay = if payPearls then data.pearls >= (inf.altPearls or math.huge) else affordable(inf)
+	if buying and (not canPay or data.level < inf.level) then
+		shake()
 		return
 	end
 	busy = true
@@ -452,11 +725,11 @@ local function doAction()
 	end
 	busy = false
 	if not ok then
-		shake(actionBtn)
+		shake()
 		return
 	end
 	if success then
-		if action == "buy" then
+		if buying then
 			SoundController.Play(Audio.Purchase, 0.9)
 			if inf.price > 0 then
 				SoundController.Play(Audio.Click, 0.4, 0.8)
@@ -464,15 +737,15 @@ local function doAction()
 		else
 			SoundController.Play(Audio.Click, 0.5, 1.2)
 		end
-		local pop = TweenService:Create(actionBtn, TweenInfo.new(0.08), { Size = UDim2.new(1, 0, 0, 68) })
-		pop:Play()
-		pop.Completed:Wait()
-		TweenService:Create(actionBtn, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Size = UDim2.new(1, 0, 0, 62) }):Play()
+		local bump = TweenService:Create(actionScale, TweenInfo.new(0.08), { Scale = 1.06 })
+		bump:Play()
+		bump.Completed:Wait()
+		TweenService:Create(actionScale, TweenInfo.new(0.12, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		if action == "sail" then
 			close()
 		end
 	else
-		shake(actionBtn)
+		shake()
 	end
 end
 
@@ -491,130 +764,149 @@ local function build()
 	backdrop.Text = ""
 	backdrop.AutoButtonColor = false
 	backdrop.Size = UDim2.fromScale(1, 1)
-	backdrop.BackgroundColor3 = Color3.new(0, 0, 0)
+	backdrop.BackgroundColor3 = DIM
 	backdrop.BackgroundTransparency = 0.45
 	backdrop.Parent = gui
 
-	panel = Instance.new("Frame")
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.9, 0.9)
-	panel.BackgroundColor3 = WOOD
-	panel.Parent = backdrop
-	round(panel, 26)
-	stroke(panel, GOLD, 4)
+	blur = Instance.new("BlurEffect")
+	blur.Name = "ShopBlur"
+	blur.Size = 0
+	blur.Enabled = false
+	blur.Parent = Lighting
+
+	-- ekrandaki hedef boy (ekranın %78 x %80'i, oranı sabit); panel buna göre ölçeklenir
+	sizer = frame(backdrop, WHITE, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.78, 0.8))
+	sizer.AnchorPoint = Vector2.new(0.5, 0.5)
+	sizer.BackgroundTransparency = 1
 	local ar = Instance.new("UIAspectRatioConstraint")
-	ar.AspectRatio = 1.72
-	ar.Parent = panel
-	local sc = Instance.new("UISizeConstraint")
-	sc.MaxSize = Vector2.new(1180, 690)
-	sc.Parent = panel
+	ar.AspectRatio = DESIGN.X / DESIGN.Y
+	ar.Parent = sizer
+
+	panel = frame(backdrop, WHITE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(DESIGN.X, DESIGN.Y), 16)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	gradient(panel, PANEL_TOP, PANEL_BOTTOM)
+	stroke(panel, PANEL_LINE, 1.5)
 	scale = Instance.new("UIScale")
 	scale.Parent = panel
+	local function rescale()
+		if sizer.AbsoluteSize.X > 0 then
+			local fit = sizer.AbsoluteSize.X / DESIGN.X
+			scale.Scale = fit * pop.Value
+			if fit ~= textScale then
+				textScale = fit
+				for c, size in textLimits do
+					limitText(c, size)
+				end
+			end
+		end
+	end
+	local function fitScreen()
+		local cam = Workspace.CurrentCamera
+		local small = cam and cam.ViewportSize.Y < 520 -- telefon: yazılar okunsun diye panel daha büyük
+		sizer.Size = if small then UDim2.fromScale(0.94, 0.94) else UDim2.fromScale(0.78, 0.8)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitScreen)
+	sizer:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
+	pop.Changed:Connect(rescale)
+	fitScreen()
+	rescale()
 
-	-- üst bant
-	local top = Instance.new("Frame")
-	top.BackgroundTransparency = 1
-	top.Size = UDim2.new(1, 0, 0.14, 0)
-	top.Parent = panel
-	local pill = Instance.new("Frame")
-	pill.BackgroundColor3 = WOOD_DARK
-	pill.Position = UDim2.fromScale(0.03, 0.2)
-	pill.Size = UDim2.fromScale(0.2, 0.6)
-	pill.Parent = top
-	round(pill, 20)
-	local coin = Instance.new("Frame")
-	coin.BackgroundColor3 = GOLD
-	coin.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	coin.Size = UDim2.fromScale(0.8, 0.8)
-	coin.Position = UDim2.fromScale(0.04, 0.1)
-	coin.Parent = pill
-	round(coin, 100)
-	stroke(coin, Color3.fromRGB(190, 130, 20), 3)
-	label(coin, "$", 26, Color3.fromRGB(150, 95, 10), Enum.Font.FredokaOne, nil, nil, Enum.TextXAlignment.Center).TextScaled = true
-	moneyLabel = label(pill, "$0", 30, GOLD, Enum.Font.FredokaOne, UDim2.fromScale(0.28, 0), UDim2.fromScale(0.68, 1))
-	moneyLabel.TextScaled = true
-	titleLabel = label(top, "ROD SHOP", 48, GOLD, Enum.Font.FredokaOne, UDim2.fromScale(0.25, 0.02), UDim2.fromScale(0.5, 0.64), Enum.TextXAlignment.Center)
-	titleLabel.TextScaled = true
-	stroke(titleLabel, WOOD_DARK, 4, Enum.ApplyStrokeMode.Contextual)
-	subLabel = label(top, "", 18, Color3.fromRGB(250, 235, 200), Enum.Font.GothamBold, UDim2.fromScale(0.25, 0.66), UDim2.fromScale(0.5, 0.28), Enum.TextXAlignment.Center)
-	subLabel.TextScaled = true
+	-- üst bar ---------------------------------------------------------------
+	local purse = frame(panel, PILL, UDim2.fromOffset(24, 26), UDim2.fromOffset(212, 50), 10)
+	stroke(purse, PANEL_LINE, 1.5)
+	coinIcon(purse, 30, UDim2.fromOffset(13, 10))
+	moneyLabel = label(purse, "$0", 25, GOLD, Enum.Font.GothamBlack, UDim2.fromOffset(54, 8), UDim2.fromOffset(148, 34))
+
+	pearlPurse = frame(panel, PILL, UDim2.fromOffset(246, 26), UDim2.fromOffset(122, 50), 10)
+	stroke(pearlPurse, PANEL_LINE, 1.5)
+	label(pearlPurse, "🦪", 24, WHITE, Enum.Font.GothamBold, UDim2.fromOffset(10, 10), UDim2.fromOffset(30, 30), Enum.TextXAlignment.Center)
+	pearlLabel = label(pearlPurse, "0", 22, PEARL, Enum.Font.GothamBlack, UDim2.fromOffset(46, 9), UDim2.fromOffset(68, 32))
+
+	titleLabel = label(panel, "ROD SHOP", 42, WHITE, Enum.Font.GothamBlack, UDim2.fromOffset(300, 18), UDim2.fromOffset(600, 46), Enum.TextXAlignment.Center)
+	gradient(titleLabel, hex("FFFDF2"), hex("F5C542"))
+	subLabel = label(panel, "", 17, TEXT_SUB, Enum.Font.GothamMedium, UDim2.fromOffset(300, 66), UDim2.fromOffset(600, 20), Enum.TextXAlignment.Center)
+
 	local closeBtn = Instance.new("TextButton")
 	closeBtn.Text = "X"
-	closeBtn.Font = Enum.Font.GothamBlack
-	closeBtn.TextScaled = true
-	closeBtn.TextColor3 = Color3.new(1, 1, 1)
-	closeBtn.BackgroundColor3 = RED
-	closeBtn.AnchorPoint = Vector2.new(1, 0)
-	closeBtn.Position = UDim2.fromScale(0.985, 0.1)
-	closeBtn.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	closeBtn.Size = UDim2.fromScale(0.8, 0.8)
-	closeBtn.Parent = top
-	round(closeBtn, 100)
-	stroke(closeBtn, Color3.fromRGB(255, 220, 200), 3)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.TextSize = 25
+	closeBtn.TextColor3 = hex("FFD5DA")
+	closeBtn.BackgroundColor3 = hex("5E2028")
+	closeBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	closeBtn.Position = UDim2.fromOffset(DESIGN.X - 49, 51)
+	closeBtn.Size = UDim2.fromOffset(50, 50)
+	closeBtn.Parent = panel
+	round(closeBtn, 10)
+	stroke(closeBtn, hex("E55365"), 2)
+	local closeScale = Instance.new("UIScale")
+	closeScale.Parent = closeBtn
+	local closeShine = frame(closeBtn, WHITE, nil, nil, 10)
+	closeShine.BackgroundTransparency = 1
+	hoverable(closeBtn, closeScale, closeShine)
 	closeBtn.Activated:Connect(close)
 
-	-- gövde
-	local body = Instance.new("Frame")
-	body.BackgroundColor3 = PAPER
-	body.Position = UDim2.fromScale(0.02, 0.14)
-	body.Size = UDim2.fromScale(0.96, 0.84)
-	body.Parent = panel
-	round(body, 20)
-	stroke(body, WOOD_DARK, 3)
+	fadeLine(panel, CYAN, UDim2.fromOffset(0, 100), UDim2.new(1, 0, 0, 2))
 
-	-- sol: liste
+	-- sol: liste ------------------------------------------------------------
+	listHead = columnHead(panel, "AVAILABLE RODS", 24, 340)
 	listFrame = Instance.new("ScrollingFrame")
 	listFrame.BackgroundTransparency = 1
-	listFrame.Position = UDim2.fromScale(0.015, 0.03)
-	listFrame.Size = UDim2.fromScale(0.3, 0.94)
-	listFrame.ScrollBarThickness = 6
-	listFrame.CanvasSize = UDim2.new()
-	listFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	listFrame.Parent = body
+	listFrame.BorderSizePixel = 0
+	listFrame.Position = UDim2.fromOffset(20, 152)
+	listFrame.Size = UDim2.fromOffset(346, 496)
+	listFrame.ScrollBarThickness = 5
+	listFrame.ScrollBarImageColor3 = hex("4A617D")
+	listFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+	listFrame.Parent = panel
 	local ll = Instance.new("UIListLayout")
-	ll.Padding = UDim.new(0, 8)
+	ll.Padding = UDim.new(0, CARD_GAP)
 	ll.SortOrder = Enum.SortOrder.LayoutOrder
 	ll.Parent = listFrame
+	local lp = Instance.new("UIPadding") -- kart çerçevesi üstten kesilmesin
+	lp.PaddingTop = UDim.new(0, 3)
+	lp.Parent = listFrame
 
-	-- orta: 3D görünüm + yazılar
-	local centerBox = Instance.new("Frame")
-	centerBox.BackgroundColor3 = Color3.fromRGB(110, 170, 220)
-	centerBox.Position = UDim2.fromScale(0.34, 0.03)
-	centerBox.Size = UDim2.fromScale(0.35, 0.56)
-	centerBox.ClipsDescendants = true
-	centerBox.Parent = body
-	round(centerBox, 18)
-	stroke(centerBox, WOOD_DARK, 4)
-	local grad = Instance.new("UIGradient")
-	grad.Color = ColorSequence.new(Color3.fromRGB(150, 205, 245), Color3.fromRGB(70, 130, 190))
-	grad.Rotation = 90
-	grad.Parent = centerBox
+	-- orta: 3D görünüm + yazılar ---------------------------------------------
+	viewHead = columnHead(panel, "ROD PREVIEW", 384, 436)
+	local centerBox = frame(panel, BOX, UDim2.fromOffset(384, 152), UDim2.fromOffset(436, 340), 14)
+	centerBox.Active = true
+	boxStroke = stroke(centerBox, PANEL_LINE, 1.5)
+	-- yumuşak radyal parlama: iç içe, çok saydam daireler
+	for i = 1, 16 do
+		local d = i * 20
+		local g = frame(centerBox, MINT, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(d, d), 999)
+		g.AnchorPoint = Vector2.new(0.5, 0.5)
+		g.BackgroundTransparency = 0.977
+		table.insert(glow, g)
+	end
+	for _, d in { 190, 290 } do -- pusula halkaları
+		local ring = frame(centerBox, WHITE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(d, d), 999)
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.BackgroundTransparency = 1
+		stroke(ring, TEXT_SUB, 1.5).Transparency = 0.82
+	end
 	bigView = Instance.new("ViewportFrame")
 	bigView.Size = UDim2.fromScale(1, 1)
 	styleViewport(bigView)
 	bigView.Parent = centerBox
-	local badge = Instance.new("Frame")
-	badge.BackgroundColor3 = PAPER
-	badge.Position = UDim2.fromOffset(10, 10)
-	badge.Size = UDim2.fromScale(0.34, 0.1)
-	badge.Parent = centerBox
-	round(badge, 16)
-	stroke(badge, WOOD_DARK, 2)
-	badgeLabel = label(badge, "COMMON", 18, WOOD_DARK, Enum.Font.FredokaOne, nil, nil, Enum.TextXAlignment.Center)
-	badgeLabel.TextScaled = true
-	local tierBadge = Instance.new("Frame")
-	tierBadge.BackgroundColor3 = WOOD_DARK
-	tierBadge.AnchorPoint = Vector2.new(1, 0)
-	tierBadge.Position = UDim2.new(1, -10, 0, 10)
-	tierBadge.Size = UDim2.fromScale(0.3, 0.1)
-	tierBadge.Parent = centerBox
-	round(tierBadge, 16)
-	tierLabel = label(tierBadge, "TIER 1", 18, Color3.new(1, 1, 1), Enum.Font.FredokaOne, nil, nil, Enum.TextXAlignment.Center)
-	tierLabel.TextScaled = true
-	local drag = label(centerBox, "Drag to rotate · Scroll to zoom", 14, Color3.new(1, 1, 1), Enum.Font.GothamBold, UDim2.fromScale(0, 0.92), UDim2.fromScale(1, 0.07), Enum.TextXAlignment.Center)
-	drag.TextTransparency = 0.15
-	stroke(drag, Color3.new(0, 0, 0), 1.5, Enum.ApplyStrokeMode.Contextual)
+	-- köşe vurguları: her köşede, yuvarlak çerçevenin sadece köşesini gösteren kırpma kutusu
+	for _, k in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do
+		local clip = frame(centerBox, WHITE, UDim2.new(k.X, (k.X * 2 - 1) * 3, k.Y, (k.Y * 2 - 1) * 3), UDim2.fromOffset(40, 40))
+		clip.AnchorPoint = k
+		clip.BackgroundTransparency = 1
+		clip.ClipsDescendants = true
+		local arc = frame(clip, WHITE, UDim2.new(k.X, (1 - k.X * 2) * 3, k.Y, (1 - k.Y * 2) * 3), UDim2.fromOffset(90, 90), 14)
+		arc.AnchorPoint = k
+		arc.BackgroundTransparency = 1
+		table.insert(corners, stroke(arc, MINT, 2.5))
+	end
+	local _, bl, bs = pill(centerBox, "COMMON", MINT, UDim2.fromOffset(16, 16), UDim2.fromOffset(112, 30))
+	badgeLabel, badgeStroke = bl, bs
+	limitText(badgeLabel:FindFirstChildOfClass("UITextSizeConstraint"), 16)
+	local _, tl = pill(centerBox, "TIER 1", CYAN, UDim2.new(1, -16, 0, 16), UDim2.fromOffset(84, 30), Vector2.new(1, 0))
+	tierLabel = tl
+	limitText(tierLabel:FindFirstChildOfClass("UITextSizeConstraint"), 16)
+	label(centerBox, "Drag to rotate • Scroll to zoom", 15, TEXT_SUB, Enum.Font.GothamMedium, UDim2.new(0, 0, 1, -32), UDim2.new(1, 0, 0, 20), Enum.TextXAlignment.Center)
 
 	centerBox.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -622,76 +914,101 @@ local function build()
 			lastX = input.Position.X
 		end
 	end)
-	centerBox.InputEnded:Connect(function(input)
+	centerBox.InputChanged:Connect(function(input)
+		if open and input.UserInputType == Enum.UserInputType.MouseWheel then
+			zoom = math.clamp(zoom - input.Position.Z * 0.1, 0.55, 1.6)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = false
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
-		if not open then
-			return
-		end
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			angle += (input.Position.X - lastX) * 0.012
+		if open and dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			yaw += (input.Position.X - lastX) * 0.012
 			lastX = input.Position.X
-		elseif input.UserInputType == Enum.UserInputType.MouseWheel then
-			local pos = UserInputService:GetMouseLocation()
-			local abs, sz = centerBox.AbsolutePosition, centerBox.AbsoluteSize
-			if pos.X > abs.X and pos.X < abs.X + sz.X and pos.Y > abs.Y and pos.Y < abs.Y + sz.Y + 36 then
-				zoom = math.clamp(zoom - input.Position.Z * 0.1, 0.55, 1.6)
-			end
+			lastDrag = os.clock()
 		end
 	end)
 
-	nameLabel = label(body, "", 44, WOOD_DARK, Enum.Font.FredokaOne, UDim2.fromScale(0.34, 0.6), UDim2.fromScale(0.35, 0.12), Enum.TextXAlignment.Center)
-	nameLabel.TextScaled = true
-	tagLabel = label(body, "", 22, Color3.fromRGB(60, 120, 60), Enum.Font.GothamBold, UDim2.fromScale(0.34, 0.725), UDim2.fromScale(0.35, 0.07), Enum.TextXAlignment.Center)
-	tagLabel.TextScaled = true
-	descLabel = label(body, "", 18, INK, Enum.Font.GothamMedium, UDim2.fromScale(0.35, 0.8), UDim2.fromScale(0.33, 0.17), Enum.TextXAlignment.Center)
+	nameLabel = label(panel, "", 36, WHITE, Enum.Font.GothamBlack, UDim2.fromOffset(384, 502), UDim2.fromOffset(436, 42), Enum.TextXAlignment.Center)
+	tagLabel = label(panel, "", 21, MINT, Enum.Font.GothamBold, UDim2.fromOffset(384, 548), UDim2.fromOffset(436, 25), Enum.TextXAlignment.Center)
+	descLabel = label(panel, "", 18, hex("B4C1D0"), Enum.Font.GothamMedium, UDim2.fromOffset(414, 580), UDim2.fromOffset(376, 60), Enum.TextXAlignment.Center)
 	descLabel.TextWrapped = true
 	descLabel.TextYAlignment = Enum.TextYAlignment.Top
-	descLabel.TextScaled = true
-	local dsc = Instance.new("UITextSizeConstraint")
-	dsc.MaxTextSize = 20
-	dsc.Parent = descLabel
 
-	-- sağ: istatistikler + satın al
-	vsLabel = label(body, "VS YOUR ROD", 22, Color3.fromRGB(120, 96, 70), Enum.Font.FredokaOne, UDim2.fromScale(0.72, 0.03), UDim2.fromScale(0.26, 0.07))
-	vsLabel.TextScaled = true
-	statsFrame = Instance.new("Frame")
+	-- sağ: istatistikler + satın al --------------------------------------------
+	columnHead(panel, "STATS & COMPARE", 844, 332)
+	local side = frame(panel, GLASS, UDim2.fromOffset(844, 152), UDim2.fromOffset(332, 496), 14)
+	stroke(side, CARD_LINE, 1.5)
+	local vs = frame(side, PILL, UDim2.fromOffset(22, 18), UDim2.fromOffset(288, 30), 8)
+	stroke(vs, PANEL_LINE, 1.5)
+	vsLabel = label(vs, "", 15, hex("B4C1D0"), Enum.Font.GothamMedium, UDim2.fromScale(0.04, 0.15), UDim2.fromScale(0.92, 0.7), Enum.TextXAlignment.Center)
+	statsFrame = frame(side, WHITE, UDim2.fromOffset(22, 66), UDim2.fromOffset(288, 180))
 	statsFrame.BackgroundTransparency = 1
-	statsFrame.Position = UDim2.fromScale(0.72, 0.11)
-	statsFrame.Size = UDim2.fromScale(0.27, 0.4)
-	statsFrame.Parent = body
 	local sl = Instance.new("UIListLayout")
-	sl.Padding = UDim.new(0, 6)
+	sl.Padding = UDim.new(0, 18)
 	sl.SortOrder = Enum.SortOrder.LayoutOrder
 	sl.Parent = statsFrame
-	hintLabel = label(body, "", 15, Color3.fromRGB(120, 96, 70), Enum.Font.GothamMedium, UDim2.fromScale(0.72, 0.52), UDim2.fromScale(0.27, 0.08))
-	hintLabel.TextWrapped = true
-	hintLabel.TextYAlignment = Enum.TextYAlignment.Top
+	hintLabel = label(side, "", 15, TEXT_SUB, Enum.Font.GothamMedium, UDim2.fromOffset(22, 258), UDim2.fromOffset(288, 22), Enum.TextXAlignment.Center)
+	frame(side, CARD_LINE, UDim2.fromOffset(22, 296), UDim2.fromOffset(288, 1))
 
-	priceLabel = label(body, "$0", 48, GOLD, Enum.Font.FredokaOne, UDim2.fromScale(0.72, 0.64), UDim2.fromScale(0.27, 0.1), Enum.TextXAlignment.Center)
-	priceLabel.TextScaled = true
-	stroke(priceLabel, WOOD_DARK, 3, Enum.ApplyStrokeMode.Contextual)
+	priceRow = frame(side, WHITE, UDim2.fromOffset(22, 318), UDim2.fromOffset(288, 56))
+	priceRow.BackgroundTransparency = 1
+	local pl = Instance.new("UIListLayout")
+	pl.FillDirection = Enum.FillDirection.Horizontal
+	pl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	pl.VerticalAlignment = Enum.VerticalAlignment.Center
+	pl.SortOrder = Enum.SortOrder.LayoutOrder
+	pl.Padding = UDim.new(0, 12)
+	pl.Parent = priceRow
+	priceCoin = coinIcon(priceRow, 40)
+	priceLabel = autoLabel(priceRow, "$0", 38, GOLD, Enum.Font.GothamBlack, 1)
+
 	actionBtn = Instance.new("TextButton")
 	actionBtn.Text = ""
-	actionBtn.AutoButtonColor = true
-	actionBtn.BackgroundColor3 = GREEN
-	actionBtn.AnchorPoint = Vector2.new(0.5, 1)
-	actionBtn.Position = UDim2.fromScale(0.855, 0.96)
-	actionBtn.Size = UDim2.new(0.27, 0, 0, 62)
-	actionBtn.Parent = body
-	round(actionBtn, 16)
-	stroke(actionBtn, Color3.fromRGB(30, 80, 35), 4)
-	actionText = label(actionBtn, "BUY", 30, Color3.new(1, 1, 1), Enum.Font.FredokaOne, nil, nil, Enum.TextXAlignment.Center)
-	actionText.TextScaled = true
-	stroke(actionText, Color3.fromRGB(30, 60, 30), 2.5, Enum.ApplyStrokeMode.Contextual)
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 8)
-	pad.PaddingBottom = UDim.new(0, 8)
-	pad.Parent = actionBtn
-	actionBtn.Activated:Connect(doAction)
+	actionBtn.AutoButtonColor = false
+	actionBtn.BackgroundColor3 = WHITE
+	actionBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	actionBtn.Position = ACTION_POS
+	actionBtn.Size = UDim2.fromOffset(288, 68)
+	actionBtn.Parent = side
+	round(actionBtn, 10)
+	actionGrad = gradient(actionBtn, BTN.green[1], BTN.green[2])
+	actionStroke = stroke(actionBtn, BTN.green[3], 1.5)
+	actionScale = Instance.new("UIScale")
+	actionScale.Parent = actionBtn
+	actionText = label(actionBtn, "BUY", 27, WHITE, Enum.Font.GothamBlack, UDim2.fromScale(0.06, 0.2), UDim2.fromScale(0.88, 0.6), Enum.TextXAlignment.Center)
+	local shine = frame(actionBtn, WHITE, nil, nil, 10)
+	shine.BackgroundTransparency = 1
+	hoverable(actionBtn, actionScale, shine)
+	actionBtn.Activated:Connect(function()
+		doAction(false)
+	end)
+
+	-- inci ile al (sadece hem para hem inciyle satılan gemilerde görünür)
+	pearlBtn = Instance.new("TextButton")
+	pearlBtn.Text = ""
+	pearlBtn.AutoButtonColor = false
+	pearlBtn.BackgroundColor3 = WHITE
+	pearlBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	pearlBtn.Position = UDim2.new(0.5, 0, 1, -122)
+	pearlBtn.Size = UDim2.fromOffset(288, 40)
+	pearlBtn.Visible = false
+	pearlBtn.Parent = side
+	round(pearlBtn, 10)
+	pearlGrad = gradient(pearlBtn, BTN.purple[1], BTN.purple[2])
+	pearlStroke = stroke(pearlBtn, BTN.purple[3], 1.5)
+	local pearlScale = Instance.new("UIScale")
+	pearlScale.Parent = pearlBtn
+	pearlText = label(pearlBtn, "", 18, WHITE, Enum.Font.GothamBold, UDim2.fromScale(0.04, 0.18), UDim2.fromScale(0.92, 0.64), Enum.TextXAlignment.Center)
+	local pearlShine = frame(pearlBtn, WHITE, nil, nil, 10)
+	pearlShine.BackgroundTransparency = 1
+	hoverable(pearlBtn, pearlScale, pearlShine)
+	pearlBtn.Activated:Connect(function()
+		doAction(true)
+	end)
 end
 
 -- aç / kapat -----------------------------------------------------------------------------------
@@ -702,21 +1019,44 @@ function ShopUI.Open(shopKind, selectId)
 	end
 	kind = shopKind
 	local m = Shop.Merchants[kind]
-	titleLabel.Text = kind == "Rods" and "ROD SHOP" or "BOAT SHOP"
-	subLabel.Text = m.name .. " · " .. m.subtitle
+	local word = if kind == "Rods" then "ROD" else "BOAT"
+	titleLabel.Text = word .. " SHOP"
+	-- "Rod Shop · Main Island" -> sadece yer adı
+	local place = string.match(m.subtitle, "·%s*(.+)$") or m.subtitle
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if root and Swamp.Contains(root.Position) then
+		place = "Shrouded Swamp"
+	end
+	subLabel.Text = string.upper(m.name .. " • " .. place)
+	listHead.Text = "AVAILABLE " .. word .. "S"
+	viewHead.Text = word .. " PREVIEW"
+	statsKey = nil
 	vsLabel.Text = ""
 	buildList()
 	gui.Enabled = true
 	open = true
-	scale.Scale = 0.85
+	pop.Value = 0.93
 	backdrop.BackgroundTransparency = 1
-	TweenService:Create(backdrop, TweenInfo.new(0.2), { BackgroundTransparency = 0.45 }):Play()
-	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	blur.Enabled = true
+	TweenService:Create(blur, TweenInfo.new(0.25), { Size = 14 }):Play()
+	TweenService:Create(backdrop, TweenInfo.new(0.25), { BackgroundTransparency = 0.45 }):Play()
+	TweenService:Create(pop, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Value = 1 }):Play()
 	local start = selectId
 	if not start or not (kind == "Rods" and Economy.Rods[start] or kind == "Boats" and Boats[start]) then
 		start = currentId()
 	end
 	select(start)
+	-- seçili kart listede görünsün (bir üstteki kart da görünecek şekilde)
+	local index = table.find(items(), start) or 1
+	local function reveal()
+		listFrame.CanvasPosition = Vector2.new(0, math.max(index - 2, 0) * (CARD_H + CARD_GAP) * textScale)
+	end
+	reveal()
+	task.delay(0.3, function() -- açılış büyümesi bitince (liste o an tam boyda)
+		if open and selected == start then
+			reveal()
+		end
+	end)
 end
 
 function ShopUI.Init()
@@ -726,6 +1066,7 @@ function ShopUI.Init()
 			return
 		end
 		data.money = d.money or data.money
+		data.pearls = d.pearls or data.pearls
 		data.level = d.level or data.level
 		data.ownedRods = d.ownedRods or data.ownedRods
 		data.ownedBoats = d.ownedBoats or data.ownedBoats
@@ -749,13 +1090,19 @@ function ShopUI.Init()
 		if not open or not current then
 			return
 		end
-		if not dragging then
-			angle += dt * 0.7
+		if current.kind == "Rods" then
+			spin += dt * 0.7
+			if not dragging and os.clock() - lastDrag > 1.2 then
+				-- sürükleme bitince 45 derece çapraz duruşa yumuşakça dön
+				local rest = math.round(yaw / (2 * math.pi)) * 2 * math.pi
+				yaw += (rest - yaw) * math.min(dt * 4, 1)
+			end
+		elseif not dragging then
+			yaw += dt * 0.7
 		end
-		pose(current, angle)
+		pose(current, yaw, spin)
 		if bigCam then
-			local d = current.radius * 2.6 * zoom
-			bigCam.CFrame = CFrame.lookAt(Vector3.new(0, d * 0.28, d), Vector3.zero)
+			aim(bigCam, current, zoom)
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)

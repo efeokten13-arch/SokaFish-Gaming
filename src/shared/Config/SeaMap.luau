@@ -49,6 +49,9 @@ SeaMap.BoatLevels = {
 	Kayak = 2, -- Yellow Canoe
 	Sloop = 3,
 	Warship = 4,
+	DenizKurdu = 5,
+	KaraKalyon = 6,
+	HayaletGemi = 7,
 }
 
 -- Kilitli adaya tıklayınca çıkan yazı (%d = gereken seviye)

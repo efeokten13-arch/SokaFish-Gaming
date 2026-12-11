@@ -10,7 +10,7 @@ Shop.Merchants = {
 
 -- Çubukların dolu sayılacağı en yüksek değerler (arayüzde çubuk boyu = değer / max)
 Shop.RodMax = { luck = 8, length = 7.5 }
-Shop.BoatMax = { speed = 450, slots = 9, oceans = 3 }
+Shop.BoatMax = { speed = 520, slots = 14, oceans = 3 }
 
 Shop.RodDesc = {
 	BranchRod = { tag = "Better than nothing!", text = "A forked branch with a bit of string. Every legend starts somewhere." },
@@ -45,6 +45,9 @@ Shop.BoatDesc = {
 	Kayak = { tag = "Fast and nimble.", text = "A sturdy yellow canoe. Faster than rowing and holds more fish." },
 	Sloop = { tag = "Sails the deep ocean.", text = "A real sailing ship. Opens the Deep Ocean and carries a big catch." },
 	Warship = { tag = "Built for battle.", text = "Cannons, a huge hold and the Mystery Sea. Unlocks Mermaid Island." },
+	DenizKurdu = { tag = "Small but fierce.", text = "A quick two-masted hunter with a wolf on the bow. Four cannons." },
+	KaraKalyon = { tag = "Black as the deep.", text = "An armed corvette with a huge hold. Four cannons and thick planks." },
+	HayaletGemi = { tag = "It never really sank.", text = "A cursed ship wrapped in fog. Only pearls can wake its crew." },
 }
 
 return Shop

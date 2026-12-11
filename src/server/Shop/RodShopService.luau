@@ -1,7 +1,7 @@
 --!strict
 -- Mağaza sunucusu: olta ve tekne alımı. Arayüz (client/UI/ShopUI) "ShopAction" remote'unu çağırır:
 --   ShopAction:InvokeServer("Rods", rodId, "buy" | "equip")  -> ok, mesaj, yeniBakiye
---   ShopAction:InvokeServer("Boats", boatId, "buy" | "sail") -> ok, mesaj, yeniBakiye
+--   ShopAction:InvokeServer("Boats", boatId, "buy" | "buyPearls" | "sail") -> ok, mesaj, yeniBakiye
 -- Para ve sahiplik KONTROLÜ burada; client sadece ister. Fiyatlar: Config/Economy, Config/Boats.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
