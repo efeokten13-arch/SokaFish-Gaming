@@ -11,11 +11,14 @@
 --     WhaleSkeleton  -> balina mezarlığındaki iskeletler
 --     BoneTotem      -> mezarlıktaki kemik totemler
 --     IceCrystal     -> mağaradaki yerden çıkan kristal kümeleri
+--     SnowPine, FrostCabin, FrostLighthouse, FrostMarketStall, FrostBarrel, IceHoleRim (liman / ada)
+--     WhalerTent (balinacı kampı), BlueBrazier, CaveEntrance (mağara)
 --
 -- Bir model eksikse o süs eskisi gibi kalır. Kapatmak için modeli klasörden çıkarman yeter.
 -- Ayar (kod yazmadan): FrostAssets içindeki modele Attribute ekle
 --   Rotation (Vector3, derece) -> model ters/yan duruyorsa, ör. 0,180,0
 --   Height   (number, stud)    -> boyunu değiştir
+--   Width    (number, stud)    -> IceHoleRim ve FrostMarketStall genişliği (bunlar enine göre ölçeklenir)
 
 local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -78,12 +81,17 @@ local function userRot(template: Instance): CFrame
 end
 
 -- modeli cf yönünde koy, boyunu height yap, alt ortasını (bottom) ya da merkezini target'a getir
-local function fit(template: Instance, m: Model, cf: CFrame, height: number, target: Vector3, anchor: string)
-	height = (template:GetAttribute("Height") :: number?) or height
+-- byWidth = true ise height yerine en geniş yatay ölçü kullanılır (Attribute: Width)
+local function fit(template: Instance, m: Model, cf: CFrame, height: number, target: Vector3, anchor: string, byWidth: boolean?)
+	if byWidth then
+		height = (template:GetAttribute("Width") :: number?) or height
+	else
+		height = (template:GetAttribute("Height") :: number?) or height
+	end
 	local rot = cf.Rotation * userRot(template)
 	m:PivotTo(rot)
 	local lo, hi = aabb(m)
-	local h = hi.Y - lo.Y
+	local h = if byWidth then math.max(hi.X - lo.X, hi.Z - lo.Z) else hi.Y - lo.Y
 	if h > 0.01 then
 		m:ScaleTo(m:GetScale() * height / h)
 	end
@@ -325,6 +333,245 @@ local function swapCrystals(root: Instance)
 end
 
 ---------------------------------------------------------------------------------------------
+-- Ortak: bir modelin (ya da parça listesinin) görünümünü gizle; keep(p) true dönenler kalır
+local function hideAll(parts: { Instance }, keep: ((Instance) -> boolean)?)
+	for _, d in parts do
+		if d:IsA("BasePart") and not (keep and keep(d)) then
+			hide(d)
+		end
+	end
+end
+
+-- dünya kutusunun alt orta noktası
+local function bottomOf(m: Instance)
+	if m:IsA("Model") then
+		local lo, hi = aabb(m)
+		return Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2), hi.Y - lo.Y
+	end
+	return nil
+end
+
+-- Çam: eski ağacın boyunda, aynı yerde
+local function swapPine(old: Model, rng: Random)
+	local template = asset("SnowPine")
+	if not template or done(old) then
+		return
+	end
+	local trunk = old:FindFirstChild("Trunk")
+	local bottom, h = bottomOf(old)
+	if not bottom then
+		return
+	end
+	if trunk and trunk:IsA("BasePart") then
+		bottom = Vector3.new(trunk.Position.X, bottom.Y + 0.8, trunk.Position.Z) -- gövdenin 1 stud'ı toprağa gömülü
+	end
+	hideAll(old:GetDescendants())
+	local m = prep(template)
+	m.Name = "PineMesh"
+	fit(template, m, CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), h * 1.05, bottom - Vector3.new(0, 0.6, 0), "bottom")
+	m.Parent = old
+end
+
+-- Kulübe: yönü zeminden alınır (kapı = önü), penceredeki ışık ve baca dumanı kalır
+local function swapCabin(old: Model)
+	local template = asset("FrostCabin")
+	local floor = old:FindFirstChild("Floor")
+	if not template or not floor or not floor:IsA("BasePart") or done(old) then
+		return
+	end
+	local bottom, h = bottomOf(old)
+	if not bottom then
+		return
+	end
+	hideAll(old:GetDescendants())
+	local m = prep(template)
+	m.Name = "CabinMesh"
+	local base = Vector3.new(floor.Position.X, floor.Position.Y - floor.Size.Y / 2, floor.Position.Z)
+	fit(template, m, floor.CFrame.Rotation, h * 0.95, base, "bottom")
+	m.Parent = old
+end
+
+-- Deniz feneri: dönen ışık (Beacon) aynen kalır; yeni kule onun etrafına oturur
+local function swapLighthouse(old: Model)
+	local template = asset("FrostLighthouse")
+	if not template or done(old) then
+		return
+	end
+	local beacon = old:FindFirstChild("Beacon")
+	local bottom, h = bottomOf(old)
+	if not bottom then
+		return
+	end
+	hideAll(old:GetDescendants(), function(p)
+		return beacon ~= nil and p:IsDescendantOf(beacon)
+	end)
+	local m = prep(template)
+	m.Name = "LighthouseMesh"
+	fit(template, m, CFrame.identity, h, bottom, "bottom")
+	m.Parent = old
+end
+
+-- Balık pazarı: satış tezgâhı ve plaka çalışmaya devam eder; tabela ve fenerler kalır
+local MARKET_KEEP = { Sign = true, SellPad = true, SellPadRim = true }
+local function swapMarket(old: Model)
+	local template = asset("FrostMarketStall")
+	local platform = old:FindFirstChild("Platform")
+	if not template or not platform or not platform:IsA("BasePart") or done(old) then
+		return
+	end
+	hideAll(old:GetChildren(), function(p)
+		return MARKET_KEEP[p.Name] == true
+	end)
+	local m = prep(template)
+	m.Name = "MarketMesh"
+	local base = Vector3.new(platform.Position.X, platform.Position.Y - platform.Size.Y / 2, platform.Position.Z)
+	fit(template, m, CFrame.identity, platform.Size.X, base, "bottom", true)
+	m.Parent = old
+end
+
+-- Fıçı: her silindir parçası bir fıçı
+local function swapBarrels(root: Instance)
+	local template = asset("FrostBarrel")
+	if not template then
+		return
+	end
+	local rng = Random.new(3307)
+	for _, b in root:GetDescendants() do
+		if b:IsA("BasePart") and (b.Name == "Barrel" or b.Name == "BarrelSnow") and not b:GetAttribute("MeshSwapped") then
+			b:SetAttribute("MeshSwapped", true)
+			hide(b)
+			if b.Name == "Barrel" then
+				local len = b.Size.X -- silindir dik çevrilmiş: X = boy
+				local m = prep(template)
+				m.Name = "BarrelMesh"
+				fit(template, m, CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), len, b.Position - Vector3.new(0, len / 2, 0), "bottom")
+				m.Parent = b.Parent
+			end
+		end
+	end
+end
+
+-- Buz deliği kenarı: kenardaki buz parçaları gizlenir, kapak (Lid) ve eritme efekti olduğu gibi kalır.
+-- Halkanın ortası deliği kapatmasın diye halka deliğin ~2.4 katı genişliğinde.
+local function swapHoleRims(root: Instance)
+	local template = asset("IceHoleRim")
+	local holes = root:FindFirstChild("IceHoles")
+	if not template or not holes then
+		return
+	end
+	local rng = Random.new(5512)
+	for _, hm in holes:GetChildren() do
+		local lid = hm:FindFirstChild("Lid")
+		if not lid or not lid:IsA("BasePart") or done(hm) then
+			continue
+		end
+		for _, r in hm:GetChildren() do
+			if r:IsA("BasePart") and r.Name == "Rim" then
+				hide(r)
+			end
+		end
+		local d = lid.Size.Y -- silindir: Y/Z = çap
+		local m = prep(template)
+		m.Name = "RimMesh"
+		fit(template, m, CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), d * 2.4, lid.Position - Vector3.new(0, 0.9, 0), "bottom", true)
+		m.Parent = hm
+	end
+end
+
+-- Balinacı çadırı: iki eğik bez yerine tek çadır; sırt yönü korunur
+local function swapTent(camp: Instance)
+	local template = asset("WhalerTent")
+	if not template or done(camp) then
+		return
+	end
+	local tents = {}
+	for _, p in camp:GetChildren() do
+		if p:IsA("BasePart") and (p.Name == "Tent" or p.Name == "TentSnow") then
+			if p.Name == "Tent" then
+				table.insert(tents, p)
+			end
+			hide(p)
+		end
+	end
+	if #tents == 0 then
+		return
+	end
+	local c = Vector3.zero
+	local ground = math.huge
+	for _, t in tents do
+		c += t.Position
+		ground = math.min(ground, t.Position.Y - 3.4)
+	end
+	c /= #tents
+	local ridge = tents[1].CFrame.LookVector
+	ridge = Vector3.new(ridge.X, 0, ridge.Z)
+	if ridge.Magnitude < 0.01 then
+		ridge = Vector3.new(0, 0, 1)
+	end
+	local base = Vector3.new(c.X, ground, c.Z)
+	local m = prep(template)
+	m.Name = "TentMesh"
+	fit(template, m, CFrame.lookAt(base, base + ridge), 8.5, base - Vector3.new(0, 0.3, 0), "bottom")
+	m.Parent = camp
+end
+
+-- Mangal: ayak ve kâse gizlenir, mavi alev (Flame) aynı yerde yanmaya devam eder
+local function swapBraziers(root: Instance)
+	local template = asset("BlueBrazier")
+	if not template then
+		return
+	end
+	local rng = Random.new(8120)
+	for _, b in root:GetDescendants() do
+		if b:IsA("Model") and b.Name == "Brazier" and not b:GetAttribute("MeshSwapped") then
+			local stand = b:FindFirstChild("Stand")
+			local flame = b:FindFirstChild("Flame")
+			if not stand or not stand:IsA("BasePart") or not flame or not flame:IsA("BasePart") then
+				continue
+			end
+			done(b)
+			local ground = stand.Position.Y - stand.Size.X / 2
+			hideAll({ stand, b:FindFirstChild("Bowl") :: any })
+			local m = prep(template)
+			m.Name = "BrazierMesh"
+			local h = (flame.Position.Y - ground) - 0.4
+			fit(template, m, CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0), h, Vector3.new(stand.Position.X, ground, stand.Position.Z), "bottom")
+			m.Parent = b
+		end
+	end
+end
+
+-- Mağara girişi: taş kemer gizlenir; karanlık ağız, mavi ışık ve kapı (DungeonPortal) aynen kalır
+local ENTRANCE_HIDE = { ArchPillar = true, ArchTop = true, ArchSnow = true, Icicle = true }
+local function swapEntrance(cave: Instance)
+	local template = asset("CaveEntrance")
+	local ent = cave:FindFirstChild("Entrance")
+	local top = ent and ent:FindFirstChild("ArchTop")
+	if not template or not ent or not top or not top:IsA("BasePart") or done(ent) then
+		return
+	end
+	local ground = math.huge
+	for _, p in ent:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "ArchPillar" then
+			ground = math.min(ground, p.Position.Y - p.Size.Y / 2 + 1)
+		end
+	end
+	if ground == math.huge then
+		return
+	end
+	for _, p in ent:GetChildren() do
+		if p:IsA("BasePart") and ENTRANCE_HIDE[p.Name] then
+			hide(p) -- çarpışma kalır: kemerin içinden geçilmez, ağızdan girilir
+		end
+	end
+	local m = prep(template)
+	m.Name = "EntranceMesh"
+	local base = Vector3.new(top.Position.X, ground - 0.5, top.Position.Z)
+	fit(template, m, top.CFrame.Rotation, 26, base, "bottom")
+	m.Parent = ent
+end
+
+---------------------------------------------------------------------------------------------
 local function run()
 	if not folder and not asset("FairyModel") then
 		return
@@ -349,6 +596,31 @@ local function run()
 		local cave = Workspace:FindFirstChild("FrostCave")
 		if cave then
 			swapCrystals(cave)
+			swapBraziers(cave)
+			swapEntrance(cave)
+		end
+
+		-- buzul adası (başka adalardaki aynı isimli modellere dokunmamak için sadece Workspace.Frost)
+		local frost = Workspace:FindFirstChild("Frost")
+		if frost then
+			local rng = Random.new(2207)
+			for _, d in frost:GetDescendants() do
+				if d:IsA("Model") then
+					if d.Name == "Pine" then
+						swapPine(d, rng)
+					elseif d.Name == "Cabin" then
+						swapCabin(d)
+					elseif d.Name == "Lighthouse" then
+						swapLighthouse(d)
+					elseif d.Name == "FrostFishMarket" then
+						swapMarket(d)
+					elseif d.Name == "WhalerCamp" then
+						swapTent(d)
+					end
+				end
+			end
+			swapBarrels(frost)
+			swapHoleRims(frost)
 		end
 	end)
 	if not ok then
