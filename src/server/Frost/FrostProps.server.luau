@@ -18,7 +18,8 @@
 -- Ayar (kod yazmadan): FrostAssets içindeki modele Attribute ekle
 --   Rotation (Vector3, derece) -> model ters/yan duruyorsa, ör. 0,180,0
 --   Height   (number, stud)    -> boyunu değiştir
---   Width    (number, stud)    -> IceHoleRim ve FrostMarketStall genişliği (bunlar enine göre ölçeklenir)
+--   Width    (number, stud)    -> IceHoleRim, FrostMarketStall, FireJarStall genişliği (bunlar enine göre ölçeklenir)
+--   Turn     (number, derece)  -> sadece FireJarStall: bütün tezgâhı (satın alma noktasıyla) çevirir, varsayılan 180
 
 local CollectionService = game:GetService("CollectionService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -602,6 +603,13 @@ local function swapJarStall(stall: Model)
 	if not template or not counter or not counter:IsA("BasePart") or done(stall) then
 		return
 	end
+	-- tezgâhı (satın alma noktası, tabela ve kavanozlarla birlikte) kendi ekseninde çevir:
+	-- eski tezgâh limana/spawn'a sırtını dönüyordu. Attribute "Turn" (derece) ile değiştirilebilir.
+	local turn = (template:GetAttribute("Turn") :: number?) or 180
+	if turn ~= 0 then
+		local c = CFrame.new(counter.Position)
+		stall:PivotTo(c * CFrame.Angles(0, math.rad(turn), 0) * c:Inverse() * stall:GetPivot())
+	end
 	local scf = counter.CFrame * CFrame.new(0, -counter.Size.Y / 2, 0) -- tezgâhın tabanı, önü = -Z
 	for _, p in stall:GetChildren() do
 		if p:IsA("BasePart") and STALL_HIDE[p.Name] then
@@ -616,6 +624,14 @@ local function swapJarStall(stall: Model)
 	local front = -counter.Size.Z / 2 - 0.4
 	m:PivotTo(m:GetPivot() + scf:VectorToWorldSpace(Vector3.new(0, 0, front - lo.Z)))
 	m.Parent = stall
+	-- tabela: tahtası görünmez olur, yazısı tentenin önünde, üstünde süzülür
+	local sign = stall:FindFirstChild("Sign")
+	if sign and sign:IsA("BasePart") then
+		local slo, shi = localExtent(m, scf)
+		sign.Transparency = 1
+		sign.CanCollide = false
+		sign.CFrame = scf * CFrame.new(0, shi.Y + sign.Size.Y / 2 + 0.6, slo.Z + 1.5)
+	end
 	-- kavanozları yeni tezgâhın üstüne indir/kaldır
 	local parts = {}
 	for _, d in m:GetDescendants() do
