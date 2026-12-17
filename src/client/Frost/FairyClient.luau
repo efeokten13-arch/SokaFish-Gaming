@@ -13,6 +13,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Dungeon = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Dungeon"))
+local Audio = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Audio"))
+local SoundController = require(script.Parent.Parent.Effects.SoundController)
 
 local FairyClient = {}
 
@@ -272,6 +274,7 @@ local function showCharged()
 	end)
 	fx.Parent = player
 	chargeFx = fx
+	SoundController.Sfx("SpinCharge", 0.3)
 end
 
 -- ayağın dibinde genişleyen halka (herkesin ekranında)
@@ -317,6 +320,7 @@ local function doSpin()
 	lastSpin = os.clock()
 	spinning = true
 	remotes.Spin:FireServer()
+	SoundController.Sfx("SpinRelease", 0.2)
 	ring(root.Position - Vector3.new(0, 2.6, 0))
 	setTrail(char, true)
 	local auto = hum.AutoRotate
@@ -391,6 +395,19 @@ local function start()
 			local r = who.Character:FindFirstChild("HumanoidRootPart")
 			if r then
 				ring(r.Position - Vector3.new(0, 2.6, 0))
+				-- başkasının dönüşü: onun üstünde 3B ses
+				local id = (Audio :: any).SpinRelease
+				if type(id) == "string" and id ~= "" then
+					local s = Instance.new("Sound")
+					s.SoundId = id
+					s.Volume = (Audio.Volumes :: any).SpinRelease or 0.6
+					s.RollOffMaxDistance = 90
+					s.Parent = r
+					s:Play()
+					task.delay(4, function()
+						s:Destroy()
+					end)
+				end
 			end
 		end
 	end)

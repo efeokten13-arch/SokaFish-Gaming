@@ -21,6 +21,9 @@ return {
 		Swamp = { "rbxassetid://78372990857905" }, -- Shrouded Swamp
 		Frost = { "rbxassetid://119556851675862" }, -- Frostbite Fjord
 		Ashen = { "rbxassetid://76389834772238" }, -- Ashen Caldera
+		-- 4. ada zindanı (Config/Dungeon): odaya girince müzik değişir
+		FrostArena = { "rbxassetid://122322616095415" }, -- Frost Warden boss savaşı (FrostBoss)
+		FrostFountain = { "rbxassetid://111986155711560" }, -- Büyük Peri çeşmesi (FairyFountain)
 	},
 	MusicCrossfade = 2.5, -- bölge değişince eski müzik bu kadar saniyede söner, yenisi açılır
 	IslandRadius = 1200, -- Swamp/Frost/Ashen: Workspace.SeaMapDestinations.<id> parçasına bu kadar yakınsan o adadasın
@@ -92,6 +95,16 @@ return {
 	OceanRegions = { Warm = true, Coral = true }, -- okyanus ortam sesinin çaldığı adalar
 	BoatCreakEvery = { 6, 14 }, -- gıcırtı en az / en çok kaç saniyede bir
 
+	-- 4. ADA: FROSTBITE FJORD (özgün, frost-sounds.zip). Boş ("") = sessiz.
+	IceMelt = "rbxassetid://95572122775141", -- Fire in a Jar buzu eritir (3B, deliğin başında; server/Frost/FrostService)
+	SpinCharge = "rbxassetid://132294870041614", -- spin attack doldu (client/Frost/FairyClient)
+	SpinRelease = "rbxassetid://118340816352741", -- spin attack dönüşü (kendin 2B, başkaları 3B)
+	KeyGet = "rbxassetid://113673436508703", -- sandıktan Frost Key (3B, sandıkta; server/Frost/DungeonService)
+	DoorUnlock = "rbxassetid://111186198529611", -- kilitli kapı / peri kapısı açıldı (3B, varış noktasında)
+	FairyUpgrade = "rbxassetid://90267412867845", -- periden yükseltme alındı (3B, peride)
+	CaveAmbience = "rbxassetid://90701519909284", -- zindanın içi (2B ortam döngüsü, attribute InDungeon)
+	FrostWind = "rbxassetid://89040101649012", -- buzul adasında dışarıda (2B ortam döngüsü)
+
 	-- Ses seviyeleri (0-1). Kulağa göre buradan ayarlayın.
 	Volumes = {
 		-- Atmosfer: müziğin altında kalacak şekilde kısık. SokaFish ses paketi sayfasındaki mikserle ayarlandı.
@@ -108,6 +121,15 @@ return {
 		BobberPlop = 0.8,
 		FishEscape = 0.55,
 		SellCoins = 0.6,
+		-- 4. ada
+		IceMelt = 0.8,
+		SpinCharge = 0.5,
+		SpinRelease = 0.6,
+		KeyGet = 0.6,
+		DoorUnlock = 0.7,
+		FairyUpgrade = 0.6,
+		CaveAmbience = 0.3,
+		FrostWind = 0.14,
 	},
 
 	-- Açılınca/kapanınca UIOpen/UIClose çalan menüler: ScreenGui adı, ya da "ScreenGui/Çerçeve" (Visible izlenir)

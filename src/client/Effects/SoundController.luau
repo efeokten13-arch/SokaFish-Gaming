@@ -13,6 +13,7 @@ local Audio = require(Shared:WaitForChild("Config"):WaitForChild("Audio"))
 local Atoll = require(Shared:WaitForChild("Config"):WaitForChild("Atoll"))
 local Swamp = require(Shared:WaitForChild("Config"):WaitForChild("Swamp"))
 local Frost = require(Shared:WaitForChild("Config"):WaitForChild("Frost"))
+local Dungeon = require(Shared:WaitForChild("Config"):WaitForChild("Dungeon"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local SoundController = {}
@@ -83,6 +84,17 @@ end
 local function currentRegion(): string
 	local cam = Workspace.CurrentCamera
 	local pos = cam and cam.CFrame.Position or Vector3.zero
+	-- 4. ada zindanı: boss arenası ve peri çeşmesi kendi müziğini çalar
+	local function inRoom(R): boolean
+		local d = pos - Dungeon.Base
+		return d.X > R.x0 - 4 and d.X < R.x1 + 4 and d.Z > R.z0 - 4 and d.Z < R.z1 + 4 and d.Y > -15 and d.Y < R.height + 15
+	end
+	if inRoom(Dungeon.Rooms.Arena) then
+		return "FrostArena"
+	end
+	if inRoom(Dungeon.Rooms.Fountain) then
+		return "FrostFountain"
+	end
 	if Frost.Contains(pos) then
 		return "Frost"
 	end
@@ -181,6 +193,38 @@ updateOcean = function(region: string)
 	TweenService:Create(ocean, TweenInfo.new(Audio.MusicCrossfade or 2.5), { Volume = if on then vol else 0 }):Play()
 end
 
+-- 4. ada ortam sesleri: dışarıda rüzgar (FrostWind), zindanın içinde mağara uğultusu (CaveAmbience)
+local frostAmb: { [string]: Sound } = {}
+local frostTarget: { [string]: number } = {}
+local function updateFrostAmbience(region: string)
+	local inside = player:GetAttribute("InDungeon") == true
+	local frosty = region == "Frost" or region == "FrostArena" or region == "FrostFountain"
+	local want = {
+		FrostWind = if frosty and not inside then ((Audio.Volumes or {}).FrostWind or 0.14) * (if stormy then 0.5 else 1) else 0,
+		CaveAmbience = if frosty and inside then ((Audio.Volumes or {}).CaveAmbience or 0.3) * (if region == "FrostFountain" then 0.5 else 1) else 0,
+	}
+	for name, vol in want do
+		local id = (Audio :: any)[name]
+		if type(id) == "string" and id ~= "" then
+			local s = frostAmb[name]
+			if not s then
+				s = Instance.new("Sound")
+				s.Name = name
+				s.SoundId = id
+				s.Looped = true
+				s.Volume = 0
+				s.Parent = SoundService
+				s:Play()
+				frostAmb[name] = s
+			end
+			if frostTarget[name] ~= vol then
+				frostTarget[name] = vol
+				TweenService:Create(s, TweenInfo.new(Audio.MusicCrossfade or 2.5), { Volume = vol }):Play()
+			end
+		end
+	end
+end
+
 -- Görev müziği SoundService'e "QuestMusic" adıyla eklenir (Combat/GateCinematics): o sürece ada müziğini kıs
 local function watchQuestMusic()
 	local function onSound(c: Instance)
@@ -243,6 +287,7 @@ local function startMusic()
 			playRegion(r)
 			updateOcean(r)
 		end
+		updateFrostAmbience(r)
 	end)
 end
 
