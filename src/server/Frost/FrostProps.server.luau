@@ -12,7 +12,7 @@
 --     BoneTotem      -> mezarlıktaki kemik totemler
 --     IceCrystal     -> mağaradaki yerden çıkan kristal kümeleri
 --     SnowPine, FrostCabin, FrostLighthouse, FrostMarketStall, FrostBarrel, IceHoleRim (liman / ada)
---     WhalerTent (balinacı kampı), BlueBrazier, CaveEntrance (mağara)
+--     FireJarStall (kavanoz tezgâhı), WhalerTent (balinacı kampı), BlueBrazier, CaveEntrance (mağara)
 --
 -- Bir model eksikse o süs eskisi gibi kalır. Kapatmak için modeli klasörden çıkarman yeter.
 -- Ayar (kod yazmadan): FrostAssets içindeki modele Attribute ekle
@@ -571,6 +571,79 @@ local function swapEntrance(cave: Instance)
 	m.Parent = ent
 end
 
+-- modelin, verilen CFrame'in yerel eksenlerindeki kapladığı alan (min, max)
+local function localExtent(m: Model, cf: CFrame): (Vector3, Vector3)
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = -lo
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			local h = p.Size / 2
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						local w = p.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz))
+						local l = cf:PointToObjectSpace(w)
+						lo = lo:Min(l)
+						hi = hi:Max(l)
+					end
+				end
+			end
+		end
+	end
+	return lo, hi
+end
+
+-- Fire in a Jar tezgâhı: tahta tezgâh, direkler ve tente gizlenir; tabela, satın alma noktası ve
+-- kavanozlar kalır. Yeni tezgâhın önü eski tezgâhın önüne hizalanır, kavanozlar yeni tezgâhın üstüne oturur.
+local STALL_HIDE = { Counter = true, CounterTop = true, Post = true, Awning = true, AwningSnow = true }
+local function swapJarStall(stall: Model)
+	local template = asset("FireJarStall")
+	local counter = stall:FindFirstChild("Counter")
+	if not template or not counter or not counter:IsA("BasePart") or done(stall) then
+		return
+	end
+	local scf = counter.CFrame * CFrame.new(0, -counter.Size.Y / 2, 0) -- tezgâhın tabanı, önü = -Z
+	for _, p in stall:GetChildren() do
+		if p:IsA("BasePart") and STALL_HIDE[p.Name] then
+			hide(p)
+		end
+	end
+	local m = prep(template)
+	m.Name = "StallMesh"
+	fit(template, m, scf.Rotation, counter.Size.X + 2, scf.Position, "bottom", true)
+	-- önünü eski tezgâhın önüne getir (alıcılar -Z tarafında duruyor)
+	local lo = localExtent(m, scf)
+	local front = -counter.Size.Z / 2 - 0.4
+	m:PivotTo(m:GetPivot() + scf:VectorToWorldSpace(Vector3.new(0, 0, front - lo.Z)))
+	m.Parent = stall
+	-- kavanozları yeni tezgâhın üstüne indir/kaldır
+	local parts = {}
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanQuery = true
+			table.insert(parts, d)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = parts
+	local mlo, mhi = aabb(m)
+	local mid = mlo.Y + (mhi.Y - mlo.Y) * 0.6 -- tentenin altından başla
+	for _, jar in stall:GetChildren() do
+		if jar:IsA("Model") and jar.Name == "FireJar" then
+			local jp = jar:GetPivot().Position
+			local hit = Workspace:Raycast(Vector3.new(jp.X, mid, jp.Z), Vector3.new(0, -(mid - mlo.Y), 0), params)
+			if hit and hit.Position.Y > mlo.Y + 1 then
+				local jlo = aabb(jar)
+				jar:PivotTo(jar:GetPivot() + Vector3.new(0, hit.Position.Y - jlo.Y + 0.05, 0))
+			end
+		end
+	end
+	for _, d in parts do
+		d.CanQuery = false
+	end
+end
+
 ---------------------------------------------------------------------------------------------
 local function run()
 	if not folder and not asset("FairyModel") then
@@ -616,6 +689,8 @@ local function run()
 						swapMarket(d)
 					elseif d.Name == "WhalerCamp" then
 						swapTent(d)
+					elseif d.Name == "FireJarStall" then
+						swapJarStall(d)
 					end
 				end
 			end
