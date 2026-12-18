@@ -5,7 +5,9 @@ local Economy = {
 	StartingMoney = 10, -- ilk kayığı ($1) hemen alabilsin
 
 	-- Havuz
-	PoolCapacity = 5, -- ada başına havuzdaki maksimum balık
+	PoolCapacity = 5, -- ada başına havuzdaki başlangıç kapasitesi
+	-- Havuz TV'sinden parayla kapasite yükseltme: her adım +1 balık (5 -> 12). Fiyatları buradan değiştir.
+	PoolUpgradeCosts = { 1000, 5000, 15000, 40000, 100000, 250000, 500000 },
 	OfflineEarningsCapHours = 8, -- offline gelir en fazla kaç saatlik birikir
 
 	-- Oltalar (ana adadaki Rod Shop'ta satılır)
@@ -164,5 +166,10 @@ local Economy = {
 	-- Kayıt
 	AutosaveSeconds = 60,
 }
+
+-- poolLevel: kaç yükseltme alındı (PlayerData.poolLevel)
+function Economy.PoolCapacityFor(poolLevel: number?): number
+	return Economy.PoolCapacity + math.clamp(poolLevel or 0, 0, #Economy.PoolUpgradeCosts)
+end
 
 return Economy

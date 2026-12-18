@@ -715,6 +715,86 @@ local function build()
 	hud.Parent = player.PlayerGui
 	local Theme = require(script.Parent:WaitForChild("Theme"))
 	local btn = Theme.Button(hud, "MapButton", "🗺️", "Map", Theme.LeftColumn(-1)) -- (eskiden -2; 🐟 Fish butonu kaldırıldı)
+	-- Ege (13 Ara): daha güzel harita butonu: parşömen renkli, altın çerçeveli, büyük ikon, "MAP" yazısı, M tuşu rozeti
+	do
+		local SIZE = 64
+		btn.Size = UDim2.fromOffset(SIZE, SIZE)
+		btn.Position = btn.Position + UDim2.fromOffset(-(SIZE - Theme.ButtonSize) / 2, 0)
+		btn.BackgroundColor3 = Color3.fromRGB(246, 226, 178)
+		btn.BackgroundTransparency = 0
+		btn.AutoButtonColor = false
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new(Color3.fromRGB(255, 244, 214), Color3.fromRGB(214, 176, 112))
+		g.Rotation = 90
+		g.Parent = btn
+		local st = btn:FindFirstChild("ThemeStroke")
+		if st then
+			st.Color = Color3.fromRGB(150, 98, 38)
+			st.Transparency = 0
+			st.Thickness = 3
+		end
+		-- iç altın halka
+		local ring = Instance.new("Frame")
+		ring.Name = "Ring"
+		ring.AnchorPoint = Vector2.new(0.5, 0.5)
+		ring.Position = UDim2.fromScale(0.5, 0.5)
+		ring.Size = UDim2.new(1, 18, 1, 18) -- padding (13) içinden taşar
+		ring.BackgroundTransparency = 1
+		ring.ZIndex = 0
+		ring.Parent = btn
+		local rc = Instance.new("UICorner")
+		rc.CornerRadius = UDim.new(0.5, 0)
+		rc.Parent = ring
+		local rs = Instance.new("UIStroke")
+		rs.Color = Color3.fromRGB(255, 205, 80)
+		rs.Thickness = 2
+		rs.Parent = ring
+		local pad = btn:FindFirstChildOfClass("UIPadding")
+		if pad then
+			for _, side in { "PaddingTop", "PaddingBottom", "PaddingLeft", "PaddingRight" } do
+				pad[side] = UDim.new(0, 11)
+			end
+		end
+		local lbl = btn:FindFirstChild("ThemeLabel")
+		if lbl then
+			lbl.Text = "MAP"
+			lbl.Font = Enum.Font.FredokaOne
+			lbl.TextSize = 15
+			lbl.TextColor3 = Color3.fromRGB(255, 226, 150)
+			lbl.TextStrokeColor3 = Color3.fromRGB(70, 40, 10)
+			lbl.TextStrokeTransparency = 0
+			lbl.Position = UDim2.new(0.5, 0, 1, 13)
+		end
+		-- klavyede M rozeti
+		if UserInputService.KeyboardEnabled then
+			local key = Instance.new("TextLabel")
+			key.Name = "KeyBadge"
+			key.AnchorPoint = Vector2.new(0.5, 0.5)
+			key.Position = UDim2.new(1, 8, 0, -8)
+			key.Size = UDim2.fromOffset(20, 20)
+			key.BackgroundColor3 = Color3.fromRGB(150, 98, 38)
+			key.Font = Enum.Font.FredokaOne
+			key.TextSize = 13
+			key.TextColor3 = Color3.new(1, 1, 1)
+			key.Text = "M"
+			key.ZIndex = 3
+			key.Parent = btn
+			local kc = Instance.new("UICorner")
+			kc.CornerRadius = UDim.new(0.5, 0)
+			kc.Parent = key
+		end
+		-- üstüne gelince / basınca hafif büyüme
+		local sc = Instance.new("UIScale")
+		sc.Parent = btn
+		local TS = game:GetService("TweenService")
+		local function to(v)
+			TS:Create(sc, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = v }):Play()
+		end
+		btn.MouseEnter:Connect(function() to(1.08) end)
+		btn.MouseLeave:Connect(function() to(1) end)
+		btn.MouseButton1Down:Connect(function() to(0.94) end)
+		btn.MouseButton1Up:Connect(function() to(1.08) end)
+	end
 	btn.Activated:Connect(function()
 		if isOpen then
 			close()

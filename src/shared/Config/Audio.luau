@@ -28,7 +28,7 @@ return {
 	Rain = "rbxassetid://5911952995", -- yağmur döngüsü
 	RainVolume = 0.7,
 	Thunder = { "rbxassetid://139319051979882", "rbxassetid://130457325001606" },
-	ThunderVolume = 0.9,
+	ThunderVolume = 0.4, -- Ege (13 Ara): biraz kısıldı (eskiden 0.9)
 
 	Splash = "rbxassetid://9125703162", -- balık vurunca / tutunca su sesi
 	Reel = "rbxassetid://9114454025", -- olta makarası (çekerken döngü)

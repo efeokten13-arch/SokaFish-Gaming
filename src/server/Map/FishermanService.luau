@@ -56,7 +56,7 @@ local function tutorial(player: Player, island: Instance)
 		"Ahoy " .. player.DisplayName .. "! Island " .. n .. " is yours now.",
 		"First, buy a boat at the harbor pier. The rowboat costs only $1!",
 		"Then sail to your island. Follow the arrow, it will show you the way.",
-		"Put the fish you catch into your island's net pool. It holds " .. Economy.PoolCapacity .. " fish and earns money every minute.",
+		"Put the fish you catch into your island's net pool. It holds " .. Economy.PoolCapacity .. " fish (upgrade it on the TV) and earns money every minute.",
 		"Sell the rest at the Fish Market and buy bigger boats with your money. Good luck!",
 	}
 	local data = DataService.Get(player)

@@ -44,7 +44,7 @@ local MUTED = Color3.fromRGB(150, 165, 185)
 local gui, toggleButton, badge, panel, panelScale, title, banner, grid, selLabel
 local btnAll, btnSelected, btnSelectAll
 local isOpen, autoOpened = false, false
-local storage, slots, poolCount = {}, 3, 0
+local storage, slots, poolCount, poolCap = {}, 3, 0, Economy.PoolCapacity
 local materials = { wood = 0, metal = 0, pearls = 0 }
 local matLabels = {} -- [alan] = TextLabel
 local selected = {} -- [slot] = true
@@ -187,8 +187,8 @@ local function refreshBar()
 		btnSelected.BackgroundColor3 = Color3.fromRGB(225, 150, 40)
 		btnAll.BackgroundColor3 = Color3.fromRGB(200, 110, 30)
 	elseif place == "pool" then
-		local free = Economy.PoolCapacity - poolCount
-		banner.Text = "🏝️ YOUR POOL  " .. poolCount .. "/" .. Economy.PoolCapacity .. "  —  tap fish to keep in the pool" .. (free <= 0 and "  (pool full: sell one on the TV)" or "")
+		local free = poolCap - poolCount
+		banner.Text = "🏝️ YOUR POOL  " .. poolCount .. "/" .. poolCap .. "  —  tap fish to keep in the pool" .. (free <= 0 and "  (pool full: sell one on the TV)" or "")
 		banner.TextColor3 = Color3.fromRGB(140, 230, 170)
 		btnSelected.Visible, btnAll.Visible = true, true
 		btnSelected.Text = "To pool (" .. #list .. ")"
@@ -317,6 +317,7 @@ local function applyData(data)
 	storage = data.storage or {}
 	slots = data.slots or ((Boats :: any)[data.boat] and (Boats :: any)[data.boat].slots) or 3
 	poolCount = data.pool and #data.pool or poolCount
+	poolCap = data.poolCapacity or poolCap
 	materials.wood, materials.metal, materials.pearls = data.wood or 0, data.metal or 0, data.pearls or 0
 	selected = {}
 	badge.Text = #storage .. "/" .. slots
@@ -368,7 +369,7 @@ local function buildUI()
 	badge.Name = "Badge"
 	badge.Size = UDim2.fromOffset(40, 22)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
-	badge.Position = UDim2.new(1, 8, 1, 2)
+	badge.Position = UDim2.new(0.5, 0, 1, 4) -- çanta ortada (2. yuva): sayaç altta, yandaki kılıcın üstüne binmesin
 	badge.BackgroundColor3 = ACCENT
 	badge.TextColor3 = Color3.new(1, 1, 1)
 	badge.Font = Enum.Font.GothamBold

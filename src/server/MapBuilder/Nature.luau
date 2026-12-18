@@ -140,7 +140,7 @@ function Nature.Vegetation(cfg)
 		{ P.x, P.z, P.radius + 6 },
 		{ H.x, H.z, 46 },
 		{ cfg.Pier.startX, cfg.Pier.walkZ, 14 },
-		{ -135, 70, 16 },
+		{ -96.4, 94.4, 16 },
 		{ -150, -60, 16 },
 	}
 	local main = Instance.new("Model")

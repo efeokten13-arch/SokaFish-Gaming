@@ -65,8 +65,9 @@ end
 
 -- Her tekne: { parça, yerel CFrame } listesi döndürür; Hull ilk eleman
 local BUILDERS = {}
+local Designs = require(script.Parent.BoatDesigns)
 
-BUILDERS.Kayak = function(m)
+BUILDERS.KayakOld = function(m)
 	local hull = newPart(m, "Hull", Vector3.new(3.4, 1.5, 12), Color3.fromRGB(235, 190, 60), Enum.Material.Plastic, "ball")
 	return hull, {
 		{ newPart(m, "RimL", Vector3.new(0.4, 0.5, 4), DARK), CFrame.new(-1.05, 0.7, 0.6) },
@@ -136,7 +137,7 @@ BUILDERS.Rowboat = function(m)
 	return hull, parts
 end
 
-BUILDERS.Sloop = function(m)
+BUILDERS.SloopOld = function(m)
 	local hull = newPart(m, "Hull", Vector3.new(9, 3.2, 26), Color3.fromRGB(235, 235, 228), Enum.Material.Wood, "ball")
 	local parts = {
 		{ newPart(m, "Stripe", Vector3.new(9.1, 0.5, 20), Color3.fromRGB(40, 90, 150), Enum.Material.Plastic, "ball"), CFrame.new(0, 0.2, 0) },
@@ -282,13 +283,17 @@ local function templateShip(id)
 		return hull, parts
 	end
 end
+-- Kayak (Fishing Skiff) ve Sloop: server/Boat/BoatDesigns (Aralık 2026 yeniden tasarım)
+BUILDERS.Kayak = function(m) return Designs.Skiff(m, seat) end
+BUILDERS.Sloop = function(m) return Designs.Sloop(m, seat) end
+
 for _, id in { "DenizKurdu", "KaraKalyon", "HayaletGemi" } do
 	BUILDERS[id] = templateShip(id)
 end
 
 local SETTINGS = {
 	Rowboat = { accel = 15, strokeRate = 2.4, oars = true },
-	Kayak = { accel = 22 },
+	Kayak = { accel = 22, noPaddle = true },
 	Sloop = { accel = 26, noPaddle = true },
 	-- GEÇİCİ (DEV): accel 30 -> 150 (hız 5x ile uyumlu); sonra 30 yap.
 	Warship = { accel = 150, noPaddle = true, cannons = true },

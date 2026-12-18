@@ -60,6 +60,7 @@ export type PlayerData = {
 	level: number?, -- oyuncu level'ı (Progress/LevelService, Config/Levels)
 	xp: number?, -- bu level içindeki XP
 	starterGrant: boolean?, -- eski kayıtlara bir kez başlangıç parası vermek için
+	poolLevel: number?, -- havuz kapasitesi yükseltmesi (Economy.PoolUpgradeCosts), kapasite = PoolCapacity + poolLevel
 	lastOnline: number,
 }
 
@@ -115,7 +116,8 @@ function DataService.Payload(player: Player): any
 		slots = if boat then boat.slots else 3,
 		protectedSlots = Boats.ProtectedSlots,
 		pool = table.clone(data.pool),
-		poolCapacity = Economy.PoolCapacity,
+		poolCapacity = Economy.PoolCapacityFor(data.poolLevel),
+		poolLevel = data.poolLevel or 0,
 		boat = data.boat,
 		ownedBoats = table.clone(data.ownedBoats),
 		caught = table.clone(data.caught),

@@ -32,6 +32,7 @@ local services = {
 	require(Server.Weather.StormService),
 	require(Server.Fish.SchoolService),
 	require(Server.Map.LeaderboardService),
+	require(Server.Map.NewsBoardService), -- meydandaki haber panosu (Config/News)
 	require(Server.Frost.FrostService), -- 4. ada: buz delikleri + Fire in a Jar
 	require(Server.Frost.DungeonService), -- 4. ada: Buz Mağarası zindanı + Büyük Peri yükseltmeleri
 }

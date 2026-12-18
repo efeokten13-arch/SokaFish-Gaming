@@ -36,7 +36,7 @@ function Structures.Plaza(cfg)
 	Land.path(Vector3.new(P.x + P.radius - 4, 0, P.z), Vector3.new(cfg.Pier.startX + 2, 0, cfg.Pier.walkZ), 6, SAND)
 	-- dalgalı patikalar (doğal görünüm)
 	Land.wavyPath(Vector3.new(P.x, 0, P.z - P.radius + 4), Vector3.new(cfg.FishMarket.x, 0, cfg.FishMarket.z + cfg.FishMarket.depth / 2 + 9), 6, SAND, 12, 4, 1)
-	for i, h in { { -135, 70 }, { -150, -60 } } do
+	for i, h in { { -96.4, 84.4 }, { -150, -60 } } do
 		local a = Vector3.new(P.x, 0, P.z)
 		local b = Vector3.new(h[1], 0, h[2] + 10)
 		Land.wavyPath(a + (b - a).Unit * (P.radius - 4), b, 4.5, SAND, 20 + i, 6, 1.5)
@@ -46,50 +46,8 @@ function Structures.Plaza(cfg)
 
 	local f = Util.fresh("Model", "Plaza")
 	local g = cfg.GrassY
-	local STONE2 = Color3.fromRGB(196, 190, 178)
-	-- pusula işlemesi (parlamayan taş)
-	for k = 0, 3 do
-		local a = math.rad(k * 90)
-		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local p0 = Vector3.new(P.x, g + 0.08, P.z) + dir * 11
-		local p1 = Vector3.new(P.x, g + 0.08, P.z) + dir * 26
-		Util.noCollide(Util.beam(f, "Inlay", p0, p1, 1.4, 0.15, STONE2, Enum.Material.Marble))
-	end
-	-- çeşme
-	local fc = CFrame.new(P.x, g, P.z)
-	local up = CFrame.Angles(0, 0, math.pi / 2)
-	Util.cyl(f, "Basin", 2.2, 20, fc * CFrame.new(0, 1.1, 0) * up, Color3.fromRGB(150, 146, 140), Enum.Material.Cobblestone)
-	Util.cyl(f, "BasinRim", 0.5, 20.6, fc * CFrame.new(0, 2.3, 0) * up, STONE2, Enum.Material.Marble)
-	local water = Util.cyl(f, "Water", 0.4, 17.4, fc * CFrame.new(0, 2.15, 0) * up, Color3.fromRGB(60, 150, 200), Enum.Material.Glass)
-	water.Transparency = 0.25
-	water.CanCollide = false
-	Util.cyl(f, "Column", 5, 2.4, fc * CFrame.new(0, 4.6, 0) * up, STONE2, Enum.Material.Marble)
-	Util.cyl(f, "Bowl", 0.8, 7, fc * CFrame.new(0, 7.3, 0) * up, Color3.fromRGB(150, 146, 140), Enum.Material.Cobblestone)
-	local top = Util.cyl(f, "BowlWater", 0.3, 6, fc * CFrame.new(0, 7.75, 0) * up, Color3.fromRGB(60, 150, 200), Enum.Material.Glass)
-	top.Transparency = 0.25
-	Util.ball(f, "Finial", Vector3.new(1.4, 2, 1.4), fc * CFrame.new(0, 8.8, 0), Color3.fromRGB(205, 175, 100), Enum.Material.Metal)
-	Util.light(top, 0.5, 18, Color3.fromRGB(200, 230, 255))
-	-- fenerler
-	for k = 0, 7 do
-		local a = math.rad(k * 45 + 22.5)
-		Decor.lamp(f, Vector3.new(P.x + math.cos(a) * 39, g, P.z + math.sin(a) * 39))
-	end
-	-- heykellerin arasında tropikal saksılar (yolları kapatmasın diye çaprazlarda değil, yolların yanında)
-	local rng = Random.new(cfg.Seed + 33)
-	for k = 0, 3 do
-		for _, side in { -1, 1 } do
-			local a = math.rad(k * 90 + side * 17)
-			local pos = Vector3.new(P.x + math.cos(a) * 31, g, P.z + math.sin(a) * 31)
-			Util.cyl(f, "Planter", 2, 6, CFrame.new(pos + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(150, 146, 140), Enum.Material.Cobblestone)
-			Util.cyl(f, "Soil", 0.3, 5.4, CFrame.new(pos + Vector3.new(0, 2.05, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(90, 64, 42), Enum.Material.Ground)
-			if k % 2 == 0 then
-				Decor.fern(f, pos + Vector3.new(0, 2, 0), rng)
-			else
-				Decor.bush(f, pos + Vector3.new(0, 1.6, 0), rng)
-			end
-			Decor.flowers(f, pos + Vector3.new(0, 2.1, 0), rng)
-		end
-	end
+	-- pusula zemin, Meshy çeşme, çiçeklikler, banklar, ışık zincirleri: MapBuilder/Square
+	require(script.Parent.Square).Decorate(f, cfg)
 	-- Spawn: çeşmenin önünde
 	local sp = Workspace:FindFirstChildOfClass("SpawnLocation")
 	if sp then

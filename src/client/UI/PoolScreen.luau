@@ -20,6 +20,8 @@ local PoolScreen = {}
 local player = Players.LocalPlayer
 local gui, header, income, grid, emptyLabel
 local pool = {}
+local poolCap, poolLevel, myMoney = Economy.PoolCapacity, 0, 0
+local upBtn, layout
 local screenPart = nil
 local spinning = {} -- { viewport camera, model, angle }
 
@@ -120,7 +122,7 @@ local function build()
 	grid.Size = UDim2.new(1, -40, 0, 380)
 	grid.BackgroundTransparency = 1
 	grid.Parent = bg
-	local layout = Instance.new("UIGridLayout")
+	layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.fromOffset(140, 370) -- 5 balık tek satıra sığar
 	layout.CellPadding = UDim2.fromOffset(10, 10)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -148,8 +150,16 @@ local function build()
 	fl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	fl.Padding = UDim.new(0, 20)
 	fl.Parent = footer
-	local tp = bigButton(footer, "🏪 Teleport to Fish Market", Color3.fromRGB(46, 110, 170))
-	tp.Size = UDim2.fromOffset(420, 54)
+	local tp = bigButton(footer, "🏪 Fish Market", Color3.fromRGB(46, 110, 170))
+	tp.Size = UDim2.fromOffset(300, 54)
+	-- havuz kapasitesi yükseltme (parayla, Economy.PoolUpgradeCosts)
+	upBtn = bigButton(footer, "⬆ Upgrade Pool", Color3.fromRGB(60, 160, 80))
+	upBtn.Size = UDim2.fromOffset(400, 54)
+	upBtn.Activated:Connect(function()
+		if Economy.PoolUpgradeCosts[poolLevel + 1] then
+			Remotes.Event("PoolUpgrade"):FireServer()
+		end
+	end)
 	tp.Activated:Connect(function()
 		Remotes.Event("TeleportRequest"):FireServer("Market")
 	end)
@@ -174,8 +184,8 @@ local function card(i, fishId)
 
 	-- 3D fotoğraf
 	local vp = Instance.new("ViewportFrame")
-	vp.Position = UDim2.fromOffset(6, 6)
-	vp.Size = UDim2.new(1, -12, 0, 140)
+	vp.Position = UDim2.new(0, 6, 0.016, 0)
+	vp.Size = UDim2.new(1, -12, 0.38, 0)
 	vp.BackgroundColor3 = Color3.fromRGB(40, 90, 130)
 	vp.Ambient = Color3.fromRGB(200, 200, 200)
 	vp.LightColor = Color3.new(1, 1, 1)
@@ -195,32 +205,32 @@ local function card(i, fishId)
 	end
 
 	local name = Instance.new("TextLabel")
-	name.Position = UDim2.fromOffset(6, 152)
-	name.Size = UDim2.new(1, -12, 0, 56)
+	name.Position = UDim2.new(0, 6, 0.41, 0)
+	name.Size = UDim2.new(1, -12, 0.15, 0)
 	name.BackgroundTransparency = 1
 	name.Font = Enum.Font.FredokaOne
-	name.TextSize = 24
+	name.TextScaled = true
 	name.TextWrapped = true
 	name.TextColor3 = Color3.new(1, 1, 1)
 	name.Text = def.displayName
 	name.Parent = c
 
 	local r = Instance.new("TextLabel")
-	r.Position = UDim2.fromOffset(6, 206)
-	r.Size = UDim2.new(1, -12, 0, 26)
+	r.Position = UDim2.new(0, 6, 0.56, 0)
+	r.Size = UDim2.new(1, -12, 0.07, 0)
 	r.BackgroundTransparency = 1
 	r.Font = Enum.Font.FredokaOne
-	r.TextSize = 22
+	r.TextScaled = true
 	r.TextColor3 = col
 	r.Text = def.rarity
 	r.Parent = c
 
 	local earn = Instance.new("TextLabel")
-	earn.Position = UDim2.fromOffset(10, 238)
-	earn.Size = UDim2.new(1, -20, 0, 40)
+	earn.Position = UDim2.new(0, 8, 0.645, 0)
+	earn.Size = UDim2.new(1, -16, 0.11, 0)
 	earn.BackgroundColor3 = Color3.fromRGB(255, 196, 64)
 	earn.Font = Enum.Font.FredokaOne
-	earn.TextSize = 26
+	earn.TextScaled = true
 	earn.TextColor3 = Color3.fromRGB(60, 40, 10)
 	earn.Text = money(def.perMinute) .. "/min"
 	earn.Parent = c
@@ -229,11 +239,11 @@ local function card(i, fishId)
 	-- Sat (eskiden "Take"): ilk dokunuş "Sure?" sorar, 2.5 sn içinde ikinci dokunuş satar
 	local sellBtn = Instance.new("TextButton")
 	sellBtn.AnchorPoint = Vector2.new(0.5, 1)
-	sellBtn.Position = UDim2.new(0.5, 0, 1, -10)
-	sellBtn.Size = UDim2.new(1, -20, 0, 50)
+	sellBtn.Position = UDim2.new(0.5, 0, 0.975, 0)
+	sellBtn.Size = UDim2.new(1, -16, 0.15, 0)
 	sellBtn.BackgroundColor3 = Color3.fromRGB(225, 150, 40)
 	sellBtn.Font = Enum.Font.FredokaOne
-	sellBtn.TextSize = 22
+	sellBtn.TextScaled = true
 	sellBtn.TextColor3 = Color3.new(1, 1, 1)
 	local normalText = "💰 Sell " .. money(def.sell)
 	sellBtn.Text = normalText
@@ -257,6 +267,13 @@ local function card(i, fishId)
 			end
 		end)
 	end)
+	-- yazılar kart boyuna göre ölçeklenir ama büyük kartta eski boyunu geçmez
+	for _, t in { name, r, earn, sellBtn } do
+		local k = Instance.new("UITextSizeConstraint")
+		k.MaxTextSize = if t == earn then 26 elseif t == r then 22 else 24
+		k.MinTextSize = 8
+		k.Parent = t
+	end
 	c.Parent = grid
 end
 
@@ -273,7 +290,26 @@ local function render()
 		total += Fish[id] and Fish[id].perMinute or 0
 	end
 	emptyLabel.Visible = #pool == 0
-	header.Text = "🐟 MY FISH POOL  " .. #pool .. "/" .. Economy.PoolCapacity
+	header.Text = "🐟 MY FISH POOL  " .. #pool .. "/" .. poolCap
+	-- 6 ve üstü balıkta iki satır, kartlar küçülür (grid 760x380)
+	local n = #pool
+	if n <= 5 then
+		layout.CellSize = UDim2.fromOffset(140, 370)
+	else
+		local perRow = math.ceil(n / 2)
+		local w = math.min(140, math.floor((760 - 10 * (perRow - 1)) / perRow))
+		layout.CellSize = UDim2.fromOffset(w, 185)
+	end
+	local cost = Economy.PoolUpgradeCosts[poolLevel + 1]
+	if cost then
+		upBtn.Text = "⬆ Pool +1 slot  " .. money(cost)
+		upBtn.BackgroundColor3 = myMoney >= cost and Color3.fromRGB(60, 160, 80) or Color3.fromRGB(90, 100, 110)
+		upBtn.AutoButtonColor = true
+	else
+		upBtn.Text = "⭐ Pool MAX (" .. poolCap .. ")"
+		upBtn.BackgroundColor3 = Color3.fromRGB(150, 120, 40)
+		upBtn.AutoButtonColor = false
+	end
 	income.Text = "💰 " .. money(total) .. " / minute"
 end
 
@@ -283,6 +319,9 @@ function PoolScreen.Init()
 	Remotes.Event("DataUpdated").OnClientEvent:Connect(function(data)
 		if type(data) == "table" and type(data.pool) == "table" then
 			pool = data.pool
+			poolCap = data.poolCapacity or poolCap
+			poolLevel = data.poolLevel or 0
+			myMoney = data.money or myMoney
 			render()
 		end
 	end)

@@ -46,7 +46,7 @@ SeaMap.Sail = {
 -- Tekne seviyeleri: oyuncunun sahip olduğu en yüksek seviyeli tekne sayılır
 SeaMap.BoatLevels = {
 	Rowboat = 1,
-	Kayak = 2, -- Yellow Canoe
+	Kayak = 2, -- Fishing Skiff
 	Sloop = 3,
 	Warship = 4,
 	DenizKurdu = 5,

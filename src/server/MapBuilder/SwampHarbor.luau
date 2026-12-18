@@ -11,6 +11,7 @@ local Util = require(script.Parent.Util)
 local Decor = require(script.Parent.Decor)
 local Props = require(script.Parent.Props)
 local Ships = require(script.Parent.Ships)
+local BoatModels = require(script.Parent.Parent.Boat.BoatModels)
 
 local Harbor = {}
 
@@ -738,12 +739,12 @@ local function pier(ctx, f, rng)
 				end
 				return mn
 			end
-			local _, osz = ship:GetBoundingBox()
-			local n = tpl:Clone()
-			local _, ts = n:GetBoundingBox()
-			n:ScaleTo(osz.Z / ts.Z)
-			n:PivotTo(ship:GetPivot())
+			-- Ege (13 Ara): vitrinde satın alınan geminin aynısı durur
+			local n = BoatModels.Build(b.id, ship:GetPivot(), true)
 			n:PivotTo(n:GetPivot() + V(lowMinX(ship) - lowMinX(n) + 0.5, 0, 0))
+			-- kıç/baş ucu rıhtımdan 7 stud içeride
+			local ncf, nsz = n:GetBoundingBox()
+			n:PivotTo(n:GetPivot() + V(0, 0, (W(0, 0, P.z0 - 7).Z) - (ncf.Position.Z + nsz.Z / 2)))
 			n:SetAttribute("BoatId", b.id)
 			n.Parent = bm
 			ship:Destroy()

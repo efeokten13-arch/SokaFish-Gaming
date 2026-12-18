@@ -15,7 +15,7 @@ local RodModelBuilder = require(ReplicatedStorage.Shared.RodModelBuilder)
 
 local RodShop = {}
 
-local POS = Vector2.new(-135, 70)
+local POS = Vector2.new(-96.4, 94.4) -- Ege Ara 2026: meydanın tam GB çaprazına (135°) taşındı (eski: -135, 70)
 local W, D, H = 34, 26, 15 -- genişlik (yerel X), derinlik (yerel Z), duvar yüksekliği
 local DOOR_W, DOOR_H = 10, 10
 
@@ -397,7 +397,7 @@ function RodShop.Build(cfg)
 		end
 	end
 
-	buildDisplays(f, at, F)
+	-- buildDisplays(f, at, F) -- Ege Ara 2026: dışarıda kalan vitrin kutuları kaldırıldı (satın alma satıcı menüsünden)
 
 	-- tezgâh + satıcı: odanın TAM ORTASINDA (x=0, z=0); tezgâh kapıya paralel, satıcı arkasında kapıya bakar
 	local cz = 0

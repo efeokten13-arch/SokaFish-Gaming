@@ -42,7 +42,7 @@ Shop.RodDesc = {
 
 Shop.BoatDesc = {
 	Rowboat = { tag = "Your first boat.", text = "Two oars and a lot of hope. Cheap, slow and reliable." },
-	Kayak = { tag = "Fast and nimble.", text = "A sturdy yellow canoe. Faster than rowing and holds more fish." },
+	Kayak = { tag = "Fast and nimble.", text = "A sturdy wooden fishing boat with a helm. Faster than rowing and holds more fish." },
 	Sloop = { tag = "Sails the deep ocean.", text = "A real sailing ship. Opens the Deep Ocean and carries a big catch." },
 	Warship = { tag = "Built for battle.", text = "Cannons, a huge hold and the Mystery Sea. Unlocks Mermaid Island." },
 	DenizKurdu = { tag = "Small but fierce.", text = "A quick two-masted hunter with a wolf on the bow. Four cannons." },

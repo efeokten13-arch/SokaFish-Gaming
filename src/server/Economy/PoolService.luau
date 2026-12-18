@@ -68,7 +68,7 @@ local function refreshVisuals(island: Instance, data: any?)
 		setLabel(island, "FISH POOL")
 		return
 	end
-	setLabel(island, "FISH POOL " .. #data.pool .. "/" .. Economy.PoolCapacity .. "  ·  $" .. PoolService.IncomePerMinute(data) .. "/min")
+	setLabel(island, "FISH POOL " .. #data.pool .. "/" .. Economy.PoolCapacityFor(data.poolLevel) .. "  ·  $" .. PoolService.IncomePerMinute(data) .. "/min")
 	local folder = Instance.new("Folder")
 	folder.Name = "PoolFish"
 	local list = {}
@@ -103,9 +103,9 @@ local function deposit(player: Player, island: Instance)
 		DataService.Notify(player, "You have no fish on your boat. Go fishing first!", RED)
 		return
 	end
-	local free = Economy.PoolCapacity - #data.pool
+	local free = Economy.PoolCapacityFor(data.poolLevel) - #data.pool
 	if free <= 0 then
-		DataService.Notify(player, "Your pool is full (" .. Economy.PoolCapacity .. " fish)", RED)
+		DataService.Notify(player, "Your pool is full (" .. Economy.PoolCapacityFor(data.poolLevel) .. " fish). Upgrade it on the TV!", RED)
 		return
 	end
 	local moved = 0
@@ -219,9 +219,9 @@ local function depositSelected(player: Player, slots: any)
 			end
 		end
 	end
-	local free = Economy.PoolCapacity - #data.pool
+	local free = Economy.PoolCapacityFor(data.poolLevel) - #data.pool
 	if free <= 0 then
-		DataService.Notify(player, "Your pool is full! Sell a pool fish from the TV first.", RED)
+		DataService.Notify(player, "Your pool is full! Upgrade it or sell a fish on the TV.", RED)
 		return
 	end
 	table.sort(pick)
@@ -267,7 +267,34 @@ local function sellFromPool(player: Player, index: any)
 	end
 end
 
+-- Havuz TV'sindeki "Upgrade" düğmesi: parayla +1 kapasite
+local function upgradePool(player: Player)
+	local data = DataService.Get(player) :: any
+	if not data then
+		return
+	end
+	local lvl = data.poolLevel or 0
+	local cost = Economy.PoolUpgradeCosts[lvl + 1]
+	if not cost then
+		DataService.Notify(player, "Your pool is already at max size!", RED)
+		return
+	end
+	if (data.money or 0) < cost then
+		DataService.Notify(player, "Not enough money! Pool upgrade costs $" .. cost, RED)
+		return
+	end
+	data.money -= cost
+	data.poolLevel = lvl + 1
+	DataService.Notify(player, "Pool upgraded! It now holds " .. Economy.PoolCapacityFor(data.poolLevel) .. " fish", GREEN)
+	DataService.Push(player)
+	local island = islandOf(player)
+	if island then
+		refreshVisuals(island, data)
+	end
+end
+
 function PoolService.Init()
+	Remotes.Event("PoolUpgrade").OnServerEvent:Connect(upgradePool)
 	Remotes.Event("PoolTake").OnServerEvent:Connect(take)
 	Remotes.Event("PoolDeposit").OnServerEvent:Connect(depositSelected)
 	Remotes.Event("PoolSell").OnServerEvent:Connect(sellFromPool)

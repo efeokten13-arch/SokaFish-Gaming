@@ -424,7 +424,7 @@ function IslandLife.Ground(cfg)
 	-- patika kenarları toprak (sadece çimi boyar, patikanın kendisi kalır)
 	Land.path(v3(P.x + P.radius - 4, 0, P.z), v3(cfg.Pier.startX + 2, 0, cfg.Pier.walkZ), 8.5, GROUND)
 	Land.wavyPath(v3(P.x, 0, P.z - P.radius + 4), v3(cfg.FishMarket.x, 0, cfg.FishMarket.z + cfg.FishMarket.depth / 2 + 9), 8.5, GROUND, 12, 4, 1)
-	for i, h in { { -135, 70 }, { -150, -60 } } do
+	for i, h in { { -96.4, 84.4 }, { -150, -60 } } do
 		local a = v3(P.x, 0, P.z)
 		local b = v3(h[1], 0, h[2] + 10)
 		Land.wavyPath(a + (b - a).Unit * (P.radius - 4), b, 7, GROUND, 20 + i, 6, 1.5)
@@ -544,7 +544,7 @@ function IslandLife.Props(cfg)
 	local F = cfg.FishMarket
 	local pier = v3(cfg.Pier.startX, g, cfg.Pier.walkZ)
 	local market = v3(F.x, g, F.z)
-	local rod = v3(-135, g, 70)
+	local rod = v3(-96.4, g, 94.4)
 	local hut = v3(-150, g, -60)
 	local center = v3(P.x, g, P.z)
 	local function dir(to, from)
@@ -559,7 +559,7 @@ function IslandLife.Props(cfg)
 	local s3 = v3(F.x + 12, g, F.z + F.depth / 2 + 30)
 	Props.signpost(f, s3, { { "Plaza", dir(center, s3) }, { "Fish Market", dir(market, s3) } })
 
-	-- fener direkleri: patikalar boyunca (yolun bir yanında)
+	-- fener direkleri: patikalar boyunca (Ege Aralık 2026: kaldırıldı, çağrılar kapalı)
 	local function along(p0, p1, step, side)
 		local d = (p1 - p0)
 		local len = d.Magnitude
@@ -574,10 +574,10 @@ function IslandLife.Props(cfg)
 			end
 		end
 	end
-	along(center + v3(0, 0, -P.radius), v3(F.x, g, F.z + F.depth / 2 + 10), 34, 1)
-	along(center + v3(0, 0, P.radius), v3(P.x, g, 185), 36, -1)
-	along(center + v3(-P.radius, 0, 0), v3(-185, g, P.z), 36, 1)
-	along(center + v3(P.radius, 0, 0), v3(cfg.Pier.startX - 4, g, cfg.Pier.walkZ), 30, 1)
+	-- along(center + v3(0, 0, -P.radius), v3(F.x, g, F.z + F.depth / 2 + 10), 34, 1)
+	-- along(center + v3(0, 0, P.radius), v3(P.x, g, 185), 36, -1)
+	-- along(center + v3(-P.radius, 0, 0), v3(-185, g, P.z), 36, 1)
+	-- along(center + v3(P.radius, 0, 0), v3(cfg.Pier.startX - 4, g, cfg.Pier.walkZ), 30, 1)
 
 	-- çitler: güney patikası boyunca iki yanda kısa parçalar + kamp alanı
 	for _, sx in { -1, 1 } do

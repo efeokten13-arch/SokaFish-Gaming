@@ -75,6 +75,13 @@ function Builder.Structures()
 	Builder.RodShop()
 end
 
+-- Sadece köy meydanını yeniden kur (zemin + süsler) ve Old Finn'i meydana taşı
+function Builder.Plaza()
+	local c = cfg()
+	require(script.Structures).Plaza(c)
+	require(script.Square).PlaceFinn(c)
+end
+
 -- Ana adadaki olta dükkânı (eski kulübelerden birinin yerine)
 function Builder.RodShop()
 	return require(script.RodShop).Build(cfg())

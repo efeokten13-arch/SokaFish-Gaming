@@ -42,6 +42,7 @@ local EVENTS = {
 	"SellFish", -- client -> server: çantadaki balıkları sat (slot numaraları listesi; nil = hepsi). Balık pazarının yanında olmalı
 	"PoolDeposit", -- client -> server: çantadaki balıkları havuza koy (slot listesi; nil = sığdığı kadar). Kendi havuzunun yanında olmalı
 	"PoolSell", -- client -> server: havuzdaki i. balığı sat (havuz TV'sinden)
+	"PoolUpgrade", -- client -> server: havuz kapasitesini parayla +1 yükselt (havuz TV'sinden)
 
 	-- Eşyalar
 	"EquipTool", -- client -> server: dümen çarkından araç seç ("Rod" | "Sword", kılıç id | nil = elleri boşalt)

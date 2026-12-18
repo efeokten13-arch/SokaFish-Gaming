@@ -5,6 +5,7 @@ local Client = script.Parent
 require(Client.Fishing.ReelingController).Init()
 require(Client.Fishing.ReelHands).Init()
 require(Client.UI.UIController).Init()
+require(Client.UI.PromptStyle).Init() -- küçük E/B etkileşim kutuları
 require(Client.UI.LevelBar).Init()
 require(Client.UI.Hotbar).Init()
 require(Client.UI.HealthBars).Init()

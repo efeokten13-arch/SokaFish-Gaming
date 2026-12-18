@@ -37,8 +37,8 @@ local HANDLE = 58 -- tutamak boyu
 local SLOTS = {
 	{ angle = -60, kind = "knob" },
 	{ angle = -30, kind = "tool", id = "Rod", icon = "🎣", key = Enum.KeyCode.One, keyText = "1" },
-	{ angle = 0, kind = "tool", id = "Sword", icon = "⚔", key = Enum.KeyCode.Three, keyText = "3" },
-	{ angle = 30, kind = "action", id = "Bag", icon = "🎒", key = Enum.KeyCode.Two, keyText = "2", name = "Backpack" },
+	{ angle = 0, kind = "action", id = "Bag", icon = "🎒", key = Enum.KeyCode.Two, keyText = "2", name = "Backpack" },
+	{ angle = 30, kind = "tool", id = "Sword", icon = "⚔", key = Enum.KeyCode.Three, keyText = "3" },
 	{ angle = 60, kind = "knob" },
 }
 
