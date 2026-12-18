@@ -14,6 +14,26 @@ local Workspace = game:GetService("Workspace")
 
 local Frost = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Frost"))
 local DataService = require(script.Parent.Parent.Data.DataService)
+local Audio = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Audio"))
+local Debris = game:GetService("Debris")
+
+-- Config/Audio'daki sesi bir parçanın üstünde 3B çal (yakındakiler duyar)
+local function sound3D(name: string, parent: Instance?)
+	local id = (Audio :: any)[name]
+	if type(id) ~= "string" or id == "" or not parent then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = id
+	s.Volume = (Audio.Volumes :: any)[name] or 0.6
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = 12
+	s.RollOffMaxDistance = 160
+	s.Parent = parent
+	s:Play()
+	Debris:AddItem(s, 10)
+end
 
 local FrostService = {}
 
@@ -156,6 +176,7 @@ local function melt(player: Player, spot: BasePart)
 	local lid = m and m:FindFirstChild("Lid")
 	local fx = m and m:FindFirstChild("FxPoint")
 	burst(if fx then fx.Position else spot.Position + Vector3.new(0, 1, 0))
+	sound3D("IceMelt", fx or spot)
 	if lid and lid:IsA("BasePart") then
 		local prompt = lid:FindFirstChild("MeltPrompt")
 		if prompt then

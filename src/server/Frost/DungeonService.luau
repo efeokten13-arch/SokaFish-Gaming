@@ -23,6 +23,26 @@ local CombatState = require(Shared:WaitForChild("CombatState"))
 local DataService = require(script.Parent.Parent.Data.DataService)
 local LevelService = require(script.Parent.Parent.Progress.LevelService)
 local EnemyService = require(script.Parent.Parent.Combat.EnemyService)
+local Audio = require(Shared:WaitForChild("Config"):WaitForChild("Audio"))
+local Debris = game:GetService("Debris")
+
+-- Config/Audio'daki sesi bir parçanın üstünde 3B çal (yakındakiler duyar)
+local function sound3D(name: string, parent: Instance?)
+	local id = (Audio :: any)[name]
+	if type(id) ~= "string" or id == "" or not parent then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = id
+	s.Volume = (Audio.Volumes :: any)[name] or 0.6
+	s.RollOffMode = Enum.RollOffMode.InverseTapered
+	s.RollOffMinDistance = 12
+	s.RollOffMaxDistance = 160
+	s.Parent = parent
+	s:Play()
+	Debris:AddItem(s, 10)
+end
 
 local DungeonService = {}
 
@@ -146,6 +166,7 @@ local function setupChest(base: Instance)
 			return
 		end
 		player:SetAttribute("FrostKey", true)
+		sound3D("KeyGet", base)
 		DataService.Notify(player, "🗝️ You found the " .. Dungeon.KeyName .. "! Unlock the frozen door.", GOLD)
 		-- kapak açılır, parıltı, birkaç saniye sonra kapanır (herkes kendi anahtarını alabilir)
 		if lid and lid:IsA("BasePart") and not opening then
@@ -193,6 +214,7 @@ local function setupLockedDoor(door: Instance)
 			return
 		end
 		if teleport(player, "ArenaSpawn") then
+			sound3D("DoorUnlock", marker("ArenaSpawn"))
 			DataService.Notify(player, "⚔️ The Frost Warden guards the fairy. Defeat it!", ICE)
 		end
 	end)
@@ -209,7 +231,9 @@ local function setupGate(gate: Instance)
 			DataService.Notify(player, "🧊 Sealed by ice. Defeat the Frost Warden to free the fairy!", RED)
 			return
 		end
-		teleport(player, "FountainSpawn")
+		if teleport(player, "FountainSpawn") then
+			sound3D("DoorUnlock", marker("FountainSpawn"))
+		end
 	end)
 end
 
@@ -282,6 +306,7 @@ local function onUpgrade(player: Player, id: any)
 		f[id] = lv + 1
 		apply(player)
 		DataService.Push(player)
+		sound3D("FairyUpgrade", CollectionService:GetTagged("GreatFairy")[1] or fm)
 		local msg = if id == "Spin" and lv == 0
 			then "✨ You learned the Spin Attack! Hold attack, then release."
 			else "✨ " .. u.name .. " upgraded to level " .. (lv + 1) .. "!"
